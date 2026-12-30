@@ -93,6 +93,7 @@ public final class TalkBox {
     private static String t(String s) { return Lang.t(s); }
 
     TalkBox() {
+        NeuroSettings.applyTheme(NeuroSettings.dark());
         d = new JDialog((java.awt.Frame) null, t("跟牠們說話"), false);
         d.setUndecorated(true);
         d.setAlwaysOnTop(true);
@@ -108,7 +109,7 @@ public final class TalkBox {
         final JPanel header = new JPanel(new BorderLayout(12, 0)) {
             @Override protected void paintComponent(Graphics g0) {
                 Graphics2D g = Light.smooth(g0);
-                g.setColor(Color.WHITE);
+                g.setColor(NeuroSettings.CARD);
                 g.fill(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), 16, 16));
                 g.setColor(NeuroSettings.LINE);
                 g.draw(new RoundRectangle2D.Double(0, 0, getWidth() - 1, getHeight() - 1, 16, 16));
@@ -140,12 +141,12 @@ public final class TalkBox {
 
         // history
         log.setLayout(new BoxLayout(log, BoxLayout.Y_AXIS));
-        log.setBackground(Color.WHITE);
+        log.setBackground(NeuroSettings.CARD);
         log.setBorder(new EmptyBorder(8, 8, 8, 8));
         JPanel logHolder = new NeuroSettings.TrackWidth();
-        logHolder.setBackground(Color.WHITE);
+        logHolder.setBackground(NeuroSettings.CARD);
         logHolder.add(log, BorderLayout.NORTH);
-        logScroll = Light.scroll(new JScrollPane(logHolder), Color.WHITE);
+        logScroll = Light.scroll(new JScrollPane(logHolder), NeuroSettings.CARD);
         logScroll.setBorder(BorderFactory.createLineBorder(NeuroSettings.LINE, 1, true));
         logScroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         logScroll.getVerticalScrollBar().setUnitIncrement(16);
@@ -297,8 +298,8 @@ public final class TalkBox {
             final boolean mine = set == null;
             final String whoSet = mine ? "" : Brain.base(set);
             final Color ink = "Eviling".equals(whoSet) ? NeuroSettings.EVIL : "Tuteling".equals(whoSet) ? NeuroSettings.MINT : NeuroSettings.NEURO;
-            final Color face = "Eviling".equals(whoSet) ? new Color(0xFF, 0xF5, 0xF8) : "Tuteling".equals(whoSet) ? new Color(0xF3, 0xF8, 0xF4) : Color.WHITE;
-            final Color rim = "Eviling".equals(whoSet) ? new Color(0xE8, 0xC2, 0xC0) : "Tuteling".equals(whoSet) ? new Color(0xC6, 0xDB, 0xCB) : new Color(0xEE, 0xCF, 0xDC);
+            final Color face = "Eviling".equals(whoSet) ? NeuroSettings.dark() ? new Color(0x2C, 0x22, 0x28) : new Color(0xFF, 0xF5, 0xF8) : "Tuteling".equals(whoSet) ? NeuroSettings.dark() ? new Color(0x1E, 0x2A, 0x24) : new Color(0xF3, 0xF8, 0xF4) : NeuroSettings.CARD;
+            final Color rim = "Eviling".equals(whoSet) ? NeuroSettings.dark() ? new Color(0x5A, 0x3A, 0x3A) : new Color(0xE8, 0xC2, 0xC0) : "Tuteling".equals(whoSet) ? NeuroSettings.dark() ? new Color(0x3A, 0x52, 0x42) : new Color(0xC6, 0xDB, 0xCB) : NeuroSettings.dark() ? new Color(0x5A, 0x38, 0x44) : new Color(0xEE, 0xCF, 0xDC);
             String inkHex = String.format("#%02X%02X%02X", ink.getRed(), ink.getGreen(), ink.getBlue());
             String text = mine ? line : Lang.shown(set, line), under = mine ? null : Lang.under(set, line);
             JLabel t = new JLabel("<html><div style='width:" + (mine ? 250 : 270) + "px'>"
@@ -367,7 +368,7 @@ public final class TalkBox {
             boolean on = set.equals(to);
             int w = getWidth() - 1, h = getHeight() - 1;
             if (on) g.setColor(NeuroSettings.SIDE_SEL);
-            else g.setColor(hover && isEnabled() ? new Color(0xFA, 0xF4, 0xEE) : Color.WHITE);
+            else g.setColor(hover && isEnabled() ? NeuroSettings.HOVER : NeuroSettings.CARD);
             g.fill(new RoundRectangle2D.Double(0, 0, w, h, h, h));
             if (!on) { g.setColor(NeuroSettings.LINE); g.draw(new RoundRectangle2D.Double(0, 0, w, h, h, h)); }
             int x = 13;
@@ -411,7 +412,7 @@ public final class TalkBox {
             Graphics2D g = (Graphics2D) g0.create();
             UiArt.quality(g);
             int w = getWidth() - 1, h = getHeight() - 1;
-            g.setColor(mine ? NeuroSettings.EVIL : hover ? new Color(0xFA, 0xF4, 0xEE) : Color.WHITE);
+            g.setColor(mine ? NeuroSettings.EVIL : hover ? NeuroSettings.HOVER : NeuroSettings.CARD);
             g.fill(new RoundRectangle2D.Double(0, 0, w, h, 12, 12));
             if (!mine) { g.setColor(NeuroSettings.LINE); g.draw(new RoundRectangle2D.Double(0, 0, w, h, 12, 12)); }
             Ear.Sign.mic(g, w / 2.0, h / 2.0 - 0.5, mine ? Color.WHITE : Ear.ready() ? NeuroSettings.ACCENT : NeuroSettings.MUTED);
@@ -425,7 +426,7 @@ public final class TalkBox {
             super(text);
             setFont(NeuroSettings.ui(Font.BOLD, 12));
             setForeground(NeuroSettings.ACCENT_DARK);
-            setOpaque(true); setBackground(Color.WHITE);
+            setOpaque(true); setBackground(NeuroSettings.CARD);
             setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(NeuroSettings.LINE, 1, true), new EmptyBorder(3, 9, 3, 9)));
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             setToolTipText(t("直接說「" + text + "」"));

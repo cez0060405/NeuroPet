@@ -56,12 +56,36 @@ import javax.swing.border.EmptyBorder;
 final class NeuroSettings {
     // palette (matches the pink NimROD theme of the menus)
     /* The colours of vedal.ai: deep plum night, hairline borders, Neuro pink and Evil coral. */
-    /* Warm Claude palette: off-white paper, warm sand lines, clay accent; character colours only as small touches. */
-    static final Color ACCENT = new Color(0xD9, 0x77, 0x57), ACCENT_DARK = new Color(0xC4, 0x65, 0x3A), MAUVE = new Color(0xC4, 0x65, 0x3A), ROSE = new Color(0xF5, 0xE6, 0xD3);
-    static final Color NEURO = new Color(0xE5, 0x8A, 0xA3), EVIL = new Color(0xC7, 0x5B, 0x5B), MINT = new Color(0x6B, 0x8F, 0x71);
-    static final Color SIDE = new Color(0xF3, 0xED, 0xE6), SIDE2 = new Color(0xF3, 0xED, 0xE6), SIDE_SEL = new Color(0xF5, 0xE6, 0xD3), SIDE_TEXT = new Color(0x4A, 0x45, 0x43);
-    static final Color SURF = new Color(0xFF, 0xFF, 0xFF), SURF2 = new Color(0xFA, 0xF8, 0xF5), BG = new Color(0xFA, 0xF8, 0xF5), CARD = new Color(0xFF, 0xFF, 0xFF), LINE = new Color(0xE8, 0xDD, 0xD3);
-    static final Color TEXT = new Color(0x1A, 0x1A, 0x1A), MUTED = new Color(0x71, 0x6A, 0x65);
+    /* Warm Claude palette by day, a separately designed quiet night palette; character colours stay put. */
+    static Color ACCENT, ACCENT_DARK, MAUVE, ROSE;
+    static Color NEURO, EVIL, MINT;
+    static Color SIDE, SIDE2, SIDE_SEL, SIDE_TEXT;
+    static Color SURF, SURF2, BG, CARD, LINE;
+    static Color TEXT, MUTED, HOVER, TRACK, PILL, SHADOW;
+
+    static boolean dark() { return "dark".equals(NeuroCfg.get("UiTheme")); }
+
+    /** Switches the whole front-end palette; call before building windows (open()/TalkBox do). */
+    static void applyTheme(boolean d) {
+        if (d) {
+            ACCENT = new Color(0xE0, 0x8A, 0x63); ACCENT_DARK = new Color(0xF2, 0xA5, 0x82); MAUVE = ACCENT_DARK; ROSE = new Color(0x3A, 0x2A, 0x27);
+            NEURO = new Color(0xE5, 0x8A, 0xA3); EVIL = new Color(0xD9, 0x70, 0x6B); MINT = new Color(0x7F, 0xB8, 0x93);
+            SIDE = new Color(0x1B, 0x18, 0x20); SIDE2 = SIDE; SIDE_SEL = new Color(0x33, 0x26, 0x2A); SIDE_TEXT = new Color(0xCF, 0xC7, 0xCD);
+            SURF = new Color(0x1E, 0x1B, 0x24); SURF2 = new Color(0x17, 0x14, 0x1C); BG = new Color(0x14, 0x12, 0x18); CARD = new Color(0x1E, 0x1B, 0x24); LINE = new Color(0x32, 0x2D, 0x3A);
+            TEXT = new Color(0xED, 0xE6, 0xE3); MUTED = new Color(0xA9, 0xA1, 0xAC); HOVER = new Color(0x2A, 0x24, 0x30); TRACK = new Color(0x2A, 0x25, 0x30); PILL = new Color(0x3A, 0x2A, 0x27);
+            SHADOW = new Color(0, 0, 0, 70);
+        } else {
+            ACCENT = new Color(0xD9, 0x77, 0x57); ACCENT_DARK = new Color(0xC4, 0x65, 0x3A); MAUVE = ACCENT_DARK; ROSE = new Color(0xF5, 0xE6, 0xD3);
+            NEURO = new Color(0xE5, 0x8A, 0xA3); EVIL = new Color(0xC7, 0x5B, 0x5B); MINT = new Color(0x6B, 0x8F, 0x71);
+            SIDE = new Color(0xF3, 0xED, 0xE6); SIDE2 = SIDE; SIDE_SEL = new Color(0xF5, 0xE6, 0xD3); SIDE_TEXT = new Color(0x4A, 0x45, 0x43);
+            SURF = new Color(0xFF, 0xFF, 0xFF); SURF2 = new Color(0xFA, 0xF8, 0xF5); BG = new Color(0xFA, 0xF8, 0xF5); CARD = new Color(0xFF, 0xFF, 0xFF); LINE = new Color(0xE8, 0xDD, 0xD3);
+            TEXT = new Color(0x1A, 0x1A, 0x1A); MUTED = new Color(0x71, 0x6A, 0x65); HOVER = HOVER; TRACK = new Color(0xE8, 0xDD, 0xD3); PILL = Color.WHITE;
+            SHADOW = SHADOW;
+        }
+        Light.applyTheme(d);
+        NeuroMenus.applyTheme(d);
+    }
+    static { applyTheme(false); }
 
     static Font ui(int style, float size) { return ui(style, size, Lang.menu()); }
 
@@ -121,7 +145,7 @@ final class NeuroSettings {
 
     static void open(final String page) {
         SwingUtilities.invokeLater(() -> {
-            try { NeuroSettings ns = new NeuroSettings(false); if (page != null && ns.pageKeys.containsKey(page)) ns.select(page); ns.d.setVisible(true); }
+            try { NeuroSettings.applyTheme(dark()); NeuroSettings ns = new NeuroSettings(false); if (page != null && ns.pageKeys.containsKey(page)) ns.select(page); ns.d.setVisible(true); }
             catch (Throwable t) { java.util.logging.Logger.getLogger(NeuroSettings.class.getName()).log(java.util.logging.Level.WARNING, "settings", t); }
         });
     }
@@ -131,6 +155,7 @@ final class NeuroSettings {
         if (NeuroCfg.on("LanguageChosen")) return;
         SwingUtilities.invokeLater(() -> {
             try {
+                NeuroSettings.applyTheme(dark());
                 NeuroSettings ns = new NeuroSettings(true);
                 ns.d.setAlwaysOnTop(true);
                 ns.d.setAutoRequestFocus(false);
@@ -370,6 +395,7 @@ final class NeuroSettings {
             SwingUtilities.invokeLater(() -> { try { com.group_finity.mascot.NeuroExtras.engineSettingsChanged(reloadImages); } catch (Throwable t) { } });
         }
         if (!before.equals(spoken())) Lang.changed();
+        try { TalkBox.renew(); } catch (Throwable ignored) { }
         Ollama.renew();
         if (Brain.eco()) { try { NeoTts.stop(); LiveVoice.stop(); } catch (Throwable t) { } }
         Bubble.loadFonts();
@@ -421,7 +447,7 @@ final class NeuroSettings {
         t.setFont(cute(Font.BOLD, 28)); t.setForeground(TEXT);
         words.add(t);
         if (subtitle != null) {
-            JLabel s = new JLabel("<html><div style='width:430px'>" + t(subtitle) + "</div></html>");
+            JLabel s = new JLabel("<html><div style='width:470px'>" + t(subtitle) + "</div></html>");
             s.setFont(ui(Font.PLAIN, 13)); s.setForeground(MUTED);
             s.setBorder(new EmptyBorder(8, 0, 0, 0));
             words.add(s);
@@ -474,10 +500,10 @@ final class NeuroSettings {
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             boolean sel = name.equals(currentPage);
             if (sel || hover) {
-                g.setColor(sel ? SIDE_SEL : new Color(0xFA, 0xF5, 0xEF));
+                g.setColor(sel ? SIDE_SEL : HOVER);
                 g.fill(new RoundRectangle2D.Double(0, 2, getWidth(), getHeight() - 4, 12, 12));
             }
-            paintSideIcon(g, sideIconKey(name), 24, getHeight() / 2.0, sel ? ACCENT_DARK : new Color(0x8F, 0x87, 0x82));
+            paintSideIcon(g, sideIconKey(name), 24, getHeight() / 2.0, sel ? ACCENT_DARK : MUTED);
             g.setFont(ui(sel ? Font.BOLD : Font.PLAIN, 13.5f));
             g.setColor(sel ? ACCENT_DARK : SIDE_TEXT);
             g.drawString(t(name), 42, getHeight() / 2 + g.getFontMetrics().getAscent() / 2 - 3);
@@ -514,7 +540,7 @@ final class NeuroSettings {
         @Override protected void paintComponent(Graphics g0) {
             Graphics2D g = Light.smooth(g0);
             int w = getWidth(), h = getHeight();
-            g.setColor(new Color(193, 165, 140, 20));
+            g.setColor(SHADOW);
             g.fill(new RoundRectangle2D.Double(0, 2, w - 1, h - 2, 14, 14));
             g.setColor(CARD);
             g.fill(new RoundRectangle2D.Double(0, 0, w - 1, h - 3, 14, 14));
@@ -574,7 +600,7 @@ final class NeuroSettings {
         @Override protected void paintComponent(Graphics g0) {
             Graphics2D g = (Graphics2D) g0.create();
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setColor(new Color(193, 165, 140, 22));
+            g.setColor(SHADOW);
             g.fill(new RoundRectangle2D.Double(0, 2, getWidth() - 1, getHeight() - 2, 16, 16));
             g.setColor(CARD);
             g.fill(new RoundRectangle2D.Double(0, 0, getWidth() - 1, getHeight() - 3, 16, 16));
@@ -744,7 +770,7 @@ final class NeuroSettings {
             Graphics2D g = (Graphics2D) g0.create();
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             int w = 44, h = 24, y = (getHeight() - h) / 2;
-            g.setColor(on ? ACCENT : new Color(0xE8, 0xDD, 0xD3));
+            g.setColor(on ? ACCENT : TRACK);
             g.fillRoundRect(0, y, w, h, h, h);
             g.setColor(new Color(120, 90, 70, 40));
             g.fillOval((on ? w - h + 3 : 3), y + 4, h - 6, h - 6);
@@ -802,9 +828,10 @@ final class NeuroSettings {
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             int w = getWidth(), h = getHeight(), n = labels.length, cw = w / n;
-            g.setColor(SIDE); g.fillRoundRect(0, 0, w - 1, h - 1, 12, 12);
-            g.setColor(new Color(193, 165, 140, 30)); g.fillRoundRect(sel * cw + 2, 3, cw - 4, h - 4, 10, 10);
-            g.setColor(Color.WHITE); g.fillRoundRect(sel * cw + 2, 1, cw - 4, h - 4, 10, 10);
+            g.setColor(SURF2); g.fillRoundRect(0, 0, w - 1, h - 1, 12, 12);
+            g.setColor(LINE); g.drawRoundRect(0, 0, w - 1, h - 1, 12, 12);
+            g.setColor(SHADOW); g.fillRoundRect(sel * cw + 2, 3, cw - 4, h - 4, 10, 10);
+            g.setColor(PILL); g.fillRoundRect(sel * cw + 2, 1, cw - 4, h - 4, 10, 10);
             g.setColor(LINE); g.drawRoundRect(sel * cw + 2, 1, cw - 4, h - 4, 10, 10);
             g.setFont(ui(Font.BOLD, 13));
             for (int i = 0; i < n; i++) {
@@ -835,7 +862,7 @@ final class NeuroSettings {
                     g.setColor(!isEnabled() ? new Color(0xE0, 0xD5, 0xCB) : hover ? ACCENT_DARK : ACCENT);
                     g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 3, 12, 12);
                 } else {
-                    g.setColor(hover ? new Color(0xFA, 0xF4, 0xEE) : CARD); g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 3, 12, 12);
+                    g.setColor(hover ? HOVER : CARD); g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 3, 12, 12);
                     g.setColor(hover ? new Color(0xD9, 0xC8, 0xB9) : LINE); g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 3, 12, 12);
                 }
                 g.dispose();
@@ -1494,6 +1521,8 @@ final class NeuroSettings {
         toggle(c, "@RememberPositions", "記住牠們的位置", "下次開啟時回到原本的地方");
         toggle(c, "@Transients", "特效用分身", "給有特效動畫的角色用，Neuro、Evil、Tutel 都用不到");
         toggle(c, "@AlwaysShowShimejiChooser", "每次啟動都先選角色", null);
+        combo(c, "UiTheme", "外觀主題", "預設「暖米白」；「夜間」是另外設計的一套深色配色。儲存後套用（設定視窗要重新打開才換色）",
+            new String[]{"暖米白（預設）", "夜間"}, new String[]{"light", "dark"}, false);
         JButton choose = flatButton("選擇角色…", false);
         choose.addActionListener(e -> { save(); SwingUtilities.invokeLater(() -> com.group_finity.mascot.Main.getInstance().neuroChooseShimeji()); });
         c.add("要出現哪些角色", "Neuro、Evil、Tutel…（會先儲存這裡的設定）", choose);

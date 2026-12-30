@@ -47,7 +47,7 @@ public final class UiArt {
                 out = new BufferedImage(96, 96, BufferedImage.TYPE_INT_ARGB);
                 Graphics2D g = out.createGraphics();
                 quality(g);
-                g.setColor(new Color(0xF3, 0xED, 0xE6));
+                g.setColor(NeuroSettings.SIDE);
                 g.fillRect(0, 0, 96, 96);
                 g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
                 g.drawImage(sp, 6, 10, 90, 94, cx - side / 2, y0, cx + side / 2, y0 + side, null);
@@ -105,7 +105,7 @@ public final class UiArt {
             if (im == null) return;
             Graphics2D g = (Graphics2D) g0.create();
             quality(g);
-            for (int i = 4; i >= 1; i--) { g.setColor(new Color(193, 165, 140, 18)); g.fill(new RoundRectangle2D.Double(4 - i, 6 - i, w + 2 * i, h + 2 * i, 26, 26)); }
+            for (int i = 4; i >= 1; i--) { g.setColor(NeuroSettings.SHADOW); g.fill(new RoundRectangle2D.Double(4 - i, 6 - i, w + 2 * i, h + 2 * i, 26, 26)); }
             RoundRectangle2D r = new RoundRectangle2D.Double(4, 2, w, h, 22, 22);
             java.awt.Shape seen = g.getClip();
             g.clip(r);
@@ -114,6 +114,7 @@ public final class UiArt {
             int dw = (int) Math.round(im.getWidth() * s), dh = (int) Math.round(im.getHeight() * s);
             g.drawImage(im, 4 + (w - dw) / 2, 2 + (h - dh) / 2, dw, dh, null);
 
+            if (NeuroSettings.dark()) { g.setColor(new Color(0x14, 0x12, 0x18, 96)); g.fill(r); }
             g.setClip(seen);
             g.setColor(NeuroSettings.LINE);
             g.setStroke(new java.awt.BasicStroke(1.6f));

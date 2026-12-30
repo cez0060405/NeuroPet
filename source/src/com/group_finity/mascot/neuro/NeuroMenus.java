@@ -61,9 +61,18 @@ import javax.swing.plaf.basic.BasicSeparatorUI;
 public final class NeuroMenus {
     private NeuroMenus() {}
 
-    static final Color BG = new Color(0xFF, 0xFF, 0xFF), HEAD = new Color(0xFA, 0xF8, 0xF5), HOVER = new Color(0xF5, 0xE6, 0xD3);
-    static final Color TEXT = new Color(0x1A, 0x1A, 0x1A), MUTED = new Color(0x71, 0x6A, 0x65), DISABLED = new Color(0xB8, 0xAF, 0xA7);
-    static final Color EDGE = new Color(0xE8, 0xDD, 0xD3), RULE = new Color(0xED, 0xE6, 0xDE), DANGER = new Color(0xC7, 0x5B, 0x5B);
+    static Color BG, HEAD, HOVER, EDGE, RULE, DANGER, TEXT, MUTED, DISABLED;
+    static void applyTheme(boolean d) {
+        if (d) {
+            BG = new Color(0x1E, 0x1B, 0x24); HEAD = new Color(0x17, 0x14, 0x1C); HOVER = new Color(0x33, 0x26, 0x2A);
+            EDGE = new Color(0x32, 0x2D, 0x3A); RULE = new Color(0x2A, 0x25, 0x30); DANGER = new Color(0xE0, 0x7A, 0x72);
+            TEXT = new Color(0xED, 0xE6, 0xE3); MUTED = new Color(0x9C, 0x94, 0x9E); DISABLED = new Color(0x6A, 0x64, 0x70);
+        } else {
+            BG = new Color(0xFF, 0xFF, 0xFF); HEAD = new Color(0xFA, 0xF8, 0xF5); HOVER = new Color(0xF5, 0xE6, 0xD3);
+            EDGE = new Color(0xE8, 0xDD, 0xD3); RULE = new Color(0xED, 0xE6, 0xDE); DANGER = new Color(0xC7, 0x5B, 0x5B);
+            TEXT = new Color(0x1A, 0x1A, 0x1A); MUTED = new Color(0x71, 0x6A, 0x65); DISABLED = new Color(0xB8, 0xAF, 0xA7);
+        }
+    }
     public static final String DANGER_KEY = "neuro.danger";
 
     static Font font() { return NeuroSettings.ui(Font.PLAIN, 13); }
@@ -293,7 +302,7 @@ public final class NeuroMenus {
             Graphics2D g = (Graphics2D) g0.create();
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             int s = Math.min(getWidth(), getHeight()) - 4, x = (getWidth() - s) / 2, y = (getHeight() - s) / 2;
-            g.setColor(hover ? NeuroSettings.ACCENT : new Color(0x3A, 0x30, 0x4F));
+            g.setColor(hover ? NeuroSettings.ACCENT : NeuroSettings.HOVER);
             g.fillOval(x, y, s, s);
             g.setColor(hover ? Color.WHITE : TEXT);
             g.setStroke(new BasicStroke(1.8f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
@@ -368,7 +377,7 @@ public final class NeuroMenus {
                 double v = Math.max(0, Math.min(100, (Double) r[1]));
                 g.setColor(MUTED);
                 g.drawString(Lang.t((String) r[0]), 4, y + 8);
-                g.setColor(new Color(0x3A, 0x30, 0x4F));
+                g.setColor(NeuroSettings.HOVER);
                 g.fillRoundRect(bx, y + 1, bw, 7, 7, 7);
                 g.setColor((Color) r[2]);
                 g.fillRoundRect(bx, y + 1, Math.max(7, (int) Math.round(bw * v / 100)), 7, 7, 7);
@@ -445,7 +454,7 @@ public final class NeuroMenus {
                 g.setColor(BG);
                 g.fillRect(0, 0, c.getWidth(), c.getHeight());
                 if (b.getModel().isRollover() || b.getModel().isPressed()) {
-                    g.setColor(b.getModel().isPressed() ? new Color(0x4A, 0x39, 0x6A) : HOVER);
+                    g.setColor(b.getModel().isPressed() ? NeuroSettings.LINE : HOVER);
                     g.fill(new RoundRectangle2D.Double(1, 1, c.getWidth() - 2, c.getHeight() - 2, 10, 10));
                     g.setColor(NeuroSettings.ACCENT);
                     g.fillRoundRect(1, 6, 3, c.getHeight() - 12, 3, 3);
