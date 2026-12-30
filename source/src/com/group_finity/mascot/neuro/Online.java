@@ -190,14 +190,50 @@ final class Online {
     private static final ThreadLocal<int[]> TRY = ThreadLocal.withInitial(() -> new int[]{0, 0});   // {retries, last HTTP code}
     private static final java.util.concurrent.atomic.AtomicLong reqs = new java.util.concurrent.atomic.AtomicLong(),
             fails = new java.util.concurrent.atomic.AtomicLong(), retried = new java.util.concurrent.atomic.AtomicLong(),
-            parseFails = new java.util.concurrent.atomic.AtomicLong(), truncated = new java.util.concurrent.atomic.AtomicLong();
+            parseFails = new java.util.concurrent.atomic.AtomicLong(), truncated = new java.util.concurrent.atomic.AtomicLong(),
+            trimmedPairs = new java.util.concurrent.atomic.AtomicLong(), trimmedChars = new java.util.concurrent.atomic.AtomicLong();
     private static final Object LOG_LOCK = new Object();
 
     static void parseFailed() { parseFails.incrementAndGet(); }
     static void truncatedOnce() { truncated.incrementAndGet(); }
     static String stats() {
         return "requests=" + reqs.get() + " failures=" + fails.get() + " retries=" + retried.get()
-                + " jsonParseFails=" + parseFails.get() + " truncations=" + truncated.get();
+                + " jsonParseFails=" + parseFails.get() + " truncations=" + truncated.get()
+                + " trimmedPairs=" + trimmedPairs.get() + " trimmedChars=" + trimmedChars.get();
+    }
+
+    // ------------------------------------------------------------ request context layer (P1-3)
+
+    /** Default budget (characters of history) sent with one API call; roughly 1200 CJK tokens. */
+    static final int CTX_CHARS_DEFAULT = 2400;
+
+    static int contextChars() {
+        int v = NeuroCfg.i("ApiContextChars");
+        return v <= 0 ? CTX_CHARS_DEFAULT : Math.max(600, Math.min(8000, v));
+    }
+
+    /** Keeps the newest conversation pairs that fit the budget, drops exact repeats. Newest lines are always kept. */
+    static List<String[]> context(List<String[]> past) {
+        if (past == null || past.isEmpty()) return new ArrayList<String[]>();
+        int budget = contextChars(), used = 0, dropped = 0, dropChars = 0;
+        java.util.LinkedList<String[]> out = new java.util.LinkedList<String[]>();
+        for (int i = past.size() - 1; i >= 0; i--) {
+            String[] p = past.get(i);
+            if (p == null || p.length < 2) continue;
+            String a = p[0] == null ? "" : p[0], b = p[1] == null ? "" : p[1];
+            if (!out.isEmpty() && a.equals(out.getFirst()[0]) && b.equals(out.getFirst()[1])) { dropped++; dropChars += a.length() + b.length(); continue; }
+            int cost = a.length() + b.length();
+            if (used + cost > budget && !out.isEmpty()) {
+                for (int j = i; j >= 0; j--) {
+                    String[] q = past.get(j);
+                    if (q != null && q.length >= 2) { dropped++; dropChars += (q[0] == null ? 0 : q[0].length()) + (q[1] == null ? 0 : q[1].length()); }
+                }
+                break;
+            }
+            out.addFirst(p); used += cost;
+        }
+        if (dropped > 0) { trimmedPairs.addAndGet(dropped); trimmedChars.addAndGet(dropChars); }
+        return new ArrayList<String[]>(out);
     }
 
     private static boolean retryable(int code) { return code == 429 || code == 500 || code == 502 || code == 503 || code == 504; }
@@ -212,13 +248,13 @@ final class Online {
     }
 
     /** Appends one privacy-free line per request: kind, model, ms, HTTP code, retries, tokens when the service reports them. */
-    private static void usage(To t, boolean json, long ms, Resp r) {
+    private static void usage(To t, boolean json, long ms, Resp r, int chars) {
         reqs.incrementAndGet();
         if (r.code >= 400) fails.incrementAndGet();
         int pin = number(r.text, "prompt_tokens", "input_tokens"), pout = number(r.text, "completion_tokens", "output_tokens");
-        String line = String.format(java.util.Locale.ROOT, "%1$tF %1$tT	%2$s	%3$s	%4$dms	HTTP %5$d	retries=%6$d	in=%7$s	out=%8$s%n",
+        String line = String.format(java.util.Locale.ROOT, "%1$tF %1$tT	%2$s	%3$s	%4$dms	HTTP %5$d	retries=%6$d	in=%7$s	out=%8$s\tchars=%9$d%n",
                 new java.util.Date(), json ? "json" : "chat", t.model, ms, r.code, TRY.get()[0],
-                pin >= 0 ? String.valueOf(pin) : "?", pout >= 0 ? String.valueOf(pout) : "?");
+                pin >= 0 ? String.valueOf(pin) : "?", pout >= 0 ? String.valueOf(pout) : "?", chars);
         synchronized (LOG_LOCK) {
             try {
                 java.nio.file.Path p = java.nio.file.Paths.get("conf", "api_usage.log");
@@ -320,8 +356,9 @@ final class Online {
         boolean room = thinkers.contains(id);
         for (int i = 0; ; ) {
             long asked = System.currentTimeMillis();
-            Resp r = send(t, t.claude ? "/messages" : "/chat/completions", body.json(room ? maxTokens + ROOM : maxTokens, fit), readMs);
-            usage(t, json, System.currentTimeMillis() - asked, r);
+            String payload = body.json(room ? maxTokens + ROOM : maxTokens, fit);
+            Resp r = send(t, t.claude ? "/messages" : "/chat/completions", payload, readMs);
+            usage(t, json, System.currentTimeMillis() - asked, r, payload.length());
             if (r.code == 200) {
                 String a = answer(t, r.text);
                 if (a.isEmpty() && !room) { room = true; thinkers.add(id); continue; }      // it thought instead of answering: room for both
@@ -463,6 +500,7 @@ final class Online {
             for (String[] p : past) if (!hidden(p[0]) && !hidden(p[1])) ok.add(p);
             past = ok;
         }
+        past = context(past);                                         // request context layer: newest pairs within the budget
         if (!available()) return null;
         try {
             String s = ask(to(), system, past, user, temperature, maxTokens, json, readMs);

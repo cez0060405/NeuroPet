@@ -958,6 +958,7 @@ final class NeuroSettings {
         c.add("API 金鑰", "用你的 Windows 帳號加密，只存在這台電腦", kp);
         final JComboBox<String> m = combo(c, "ApiModel", "模型", "按「查模型」會列出這家有哪些；便宜、快的小模型就夠了", new String[]{NeuroCfg.get("ApiModel")}, null, true);
         combo(c, "ApiReasoning", "推理等級", "低＝跟以前一樣快；中、高＝讓模型先想一下，比較聰明但慢一點、花比較多 token。關＝盡量不想；只分開關的服務，低和關一樣都不思考", new String[]{"關", "低", "中", "高"}, new String[]{"off", "low", "medium", "high"}, false);
+        number(c, "ApiContextChars", "上下文長度", "每次最多帶最近多少字元的對話給 API（600–8000，預設 2400）；省 token，重複的句子會自動去掉", 600, 8000, 200);
         text(c, "ApiVisionModel", "API 看圖模型", "留空＝用這台電腦的看圖模型；填了以後，問「我在幹嘛？」的截圖會送到這家 API。要填會看圖片的模型，例如 gpt-4o、gemini-…、claude-…、qwen-vl…", 18);
         final JButton list = flatButton("查模型", false), test = flatButton("試試看", true);
         final JLabel said = new JLabel(" ");
