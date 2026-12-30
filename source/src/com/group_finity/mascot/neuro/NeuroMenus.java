@@ -61,9 +61,9 @@ import javax.swing.plaf.basic.BasicSeparatorUI;
 public final class NeuroMenus {
     private NeuroMenus() {}
 
-    static final Color BG = new Color(0x1F, 0x1A, 0x2B), HEAD = new Color(0x2A, 0x22, 0x3A), HOVER = new Color(0x3B, 0x2E, 0x55);
+    static final Color BG = new Color(0x24, 0x12, 0x30), HEAD = new Color(0x32, 0x18, 0x3F), HOVER = new Color(0x4C, 0x24, 0x5C);
     static final Color TEXT = new Color(0xE6, 0xDF, 0xF2), MUTED = new Color(0x9C, 0x90, 0xB2), DISABLED = new Color(0x6A, 0x60, 0x7E);
-    static final Color EDGE = new Color(0x4A, 0x3B, 0x66), RULE = new Color(0x38, 0x2F, 0x4C), DANGER = new Color(0xFF, 0x86, 0xA4);
+    static final Color EDGE = new Color(0x64, 0x32, 0x72), RULE = new Color(0x43, 0x25, 0x50), DANGER = new Color(0xFF, 0x86, 0xA4);
     public static final String DANGER_KEY = "neuro.danger";
 
     static Font font() { return NeuroSettings.ui(Font.PLAIN, 13); }

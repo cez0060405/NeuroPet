@@ -5,6 +5,7 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.GradientPaint;
 import java.awt.Graphics;
+import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.geom.Ellipse2D;
@@ -117,6 +118,41 @@ public final class UiArt {
             g.setStroke(new java.awt.BasicStroke(3f));
             g.draw(r);
             g.dispose();
+        }
+    }
+
+    /** The two sisters side by side, for the sidebar when the larger picture is not there. */
+    public static final class Twins extends JComponent {
+        final BufferedImage n, e;
+        public Twins(int w) {
+            n = get("avatar_neuro"); e = get("avatar_evil");
+            setPreferredSize(new Dimension(w, 108));
+            setMaximumSize(new Dimension(w, 108));
+            setOpaque(false);
+        }
+        @Override protected void paintComponent(Graphics g0) {
+            if (n == null && e == null) return;
+            Graphics2D g = (Graphics2D) g0.create(); quality(g);
+            int w = getWidth(), y = 6, s = 72, gap = 6, total = n != null && e != null ? s * 2 + gap : s, x = (w - total) / 2;
+            g.setColor(new Color(0xFF, 0xFF, 0xFF, 26));
+            g.fill(new RoundRectangle2D.Double(x - 10, y - 4, total + 20, s + 34, 20, 20));
+            drawFace(g, n, x, y, s, new Color(0xFF, 0x7A, 0xBC));
+            if (e != null) drawFace(g, e, x + (n != null ? s + gap : 0), y, s, new Color(0xE2, 0x3A, 0x5C));
+            g.setColor(new Color(255, 255, 255, 220)); g.setFont(new java.awt.Font(Font.DIALOG, Font.BOLD, 14));
+            String cap = "♥"; int cw = g.getFontMetrics().stringWidth(cap);
+            g.drawString(cap, (w - cw) / 2, y + s + 22);
+            g.setColor(new Color(255, 175, 216, 150)); g.setFont(new java.awt.Font(Font.DIALOG, Font.PLAIN, 10));
+            for (int i = 0; i < 5; i++) { int sx = 10 + i * 32 + (i % 2) * 9, sy = 14 + (i * 37) % 78; g.drawString(i % 2 == 0 ? "✦" : "♥", sx, sy); }
+            g.dispose();
+        }
+        private static void drawFace(Graphics2D g, BufferedImage im, int x, int y, int s, Color ring) {
+            if (im == null) return;
+            java.awt.Shape seen = g.getClip();
+            g.clip(new Ellipse2D.Double(x, y, s, s));
+            g.drawImage(im, x, y, s, s, null);
+            g.setClip(seen);
+            g.setColor(Color.WHITE); g.setStroke(new java.awt.BasicStroke(3f)); g.draw(new Ellipse2D.Double(x + 1, y + 1, s - 2, s - 2));
+            g.setColor(ring); g.setStroke(new java.awt.BasicStroke(1.6f)); g.draw(new Ellipse2D.Double(x + 3, y + 3, s - 6, s - 6));
         }
     }
 

@@ -4,6 +4,7 @@ import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
@@ -41,7 +42,7 @@ import javax.swing.text.JTextComponent;
 final class Light {
     private Light() {}
 
-    static final Color EDGE = new Color(0xD9, 0xD1, 0xE4), PICK = new Color(0xF6, 0xC9, 0xE6), GROOVE = new Color(0xE6, 0xDE, 0xEF);
+    static final Color EDGE = new Color(0xF2, 0xD2, 0xE4), PICK = new Color(0xFF, 0xD6, 0xEA), GROOVE = new Color(0xFB, 0xE4, 0xF1);
 
     private static void colours(JTextComponent f) {
         f.setOpaque(true);
@@ -135,19 +136,23 @@ final class Light {
             @Override public void paintTrack(Graphics g0) {
                 Graphics2D g = smooth(g0);
                 int y = trackRect.y + trackRect.height / 2 - 3;
-                g.setColor(GROOVE);
+                g.setPaint(new GradientPaint(trackRect.x, 0, GROOVE, trackRect.x + trackRect.width, 0, new Color(0xFF, 0xD9, 0xEC)));
                 g.fillRoundRect(trackRect.x, y, trackRect.width, 6, 6, 6);
-                g.setColor(NeuroSettings.ACCENT);
+                g.setPaint(new GradientPaint(trackRect.x, 0, NeuroSettings.ROSE, trackRect.x + trackRect.width, 0, NeuroSettings.ACCENT_DARK));
                 g.fillRoundRect(trackRect.x, y, Math.max(6, thumbRect.x + thumbRect.width / 2 - trackRect.x), 6, 6, 6);
                 g.dispose();
             }
             @Override public void paintThumb(Graphics g0) {
                 Graphics2D g = smooth(g0);
-                g.setColor(Color.WHITE);
-                g.fillOval(thumbRect.x + 1, thumbRect.y + 1, 13, 13);
-                g.setColor(NeuroSettings.ACCENT);
-                g.setStroke(new BasicStroke(2.4f));
-                g.drawOval(thumbRect.x + 1, thumbRect.y + 1, 13, 13);
+                g.setColor(new Color(214, 46, 128, 35));
+                g.fillOval(thumbRect.x, thumbRect.y + 2, 16, 14);
+                g.setPaint(new GradientPaint(thumbRect.x, thumbRect.y, Color.WHITE, thumbRect.x + 15, thumbRect.y + 15, new Color(0xFF, 0xE4, 0xF1)));
+                g.fillOval(thumbRect.x + 1, thumbRect.y + 1, 14, 14);
+                g.setPaint(new GradientPaint(thumbRect.x, thumbRect.y, NeuroSettings.ROSE, thumbRect.x + 15, thumbRect.y + 15, NeuroSettings.ACCENT_DARK));
+                g.setStroke(new BasicStroke(2f));
+                g.drawOval(thumbRect.x + 1, thumbRect.y + 1, 14, 14);
+                g.setColor(NeuroSettings.ACCENT_DARK);
+                paintHeart(g, thumbRect.x + 8, thumbRect.y + 8.5, 3.2);
                 g.dispose();
             }
         });
@@ -165,8 +170,9 @@ final class Light {
         for (JScrollBar b : new JScrollBar[]{sp.getVerticalScrollBar(), sp.getHorizontalScrollBar()}) {
             if (b == null) continue;                 // drop-down lists have no horizontal bar
             b.setUI(new SlimBar(bg));
-            b.setPreferredSize(new Dimension(10, 10));
+            b.setPreferredSize(new Dimension(8, 8));
             b.setBorder(null);
+            b.setOpaque(false);
         }
         return sp;
     }
@@ -196,7 +202,7 @@ final class Light {
         @Override public void updateUI() { setUI(new BasicButtonUI()); }
         @Override protected void paintComponent(Graphics g0) {
             Graphics2D g = smooth(g0);
-            g.setColor(getModel().isPressed() ? PICK : getModel().isRollover() ? new Color(0xFB, 0xEA, 0xF5) : Color.WHITE);
+            g.setColor(getModel().isPressed() ? PICK : getModel().isRollover() ? new Color(0xFF, 0xE6, 0xF3) : Color.WHITE);
             g.fillRect(0, 0, getWidth(), getHeight());
             if (rim) {
                 g.setColor(EDGE);
@@ -211,7 +217,17 @@ final class Light {
         }
     }
 
-    /** Thin rounded scroll bar without arrow buttons. */
+    /** A small heart, centre (cx, cy), roughly {@code r} across. */
+    static void paintHeart(Graphics2D g, double cx, double cy, double r) {
+        java.awt.geom.Path2D.Double p = new java.awt.geom.Path2D.Double();
+        p.moveTo(cx, cy + r * 0.9);
+        p.curveTo(cx - r * 1.2, cy - r * 0.1, cx - r * 0.75, cy - r * 1.0, cx, cy - r * 0.35);
+        p.curveTo(cx + r * 0.75, cy - r * 1.0, cx + r * 1.2, cy - r * 0.1, cx, cy + r * 0.9);
+        p.closePath();
+        g.fill(p);
+    }
+
+    /** Thin candy scroll bar without arrow buttons: a pink heart on the thumb. */
     static final class SlimBar extends BasicScrollBarUI {
         final Color bg;
         SlimBar(Color bg) { this.bg = bg; }
@@ -223,13 +239,18 @@ final class Light {
             b.setPreferredSize(z); b.setMinimumSize(z); b.setMaximumSize(z);
             return b;
         }
-        @Override protected void paintTrack(Graphics g, JComponent c, Rectangle r) { g.setColor(bg); g.fillRect(0, 0, c.getWidth(), c.getHeight()); }
+        @Override protected void paintTrack(Graphics g, JComponent c, Rectangle r) {
+            g.setColor(new Color(bg.getRed(), bg.getGreen(), bg.getBlue(), 0));       // no track: just the thumb floating on the page
+        }
         @Override protected void paintThumb(Graphics g0, JComponent c, Rectangle r) {
-            if (r.isEmpty()) return;
+            if (r.isEmpty() || r.width <= 0 || r.height <= 0) return;
             Graphics2D g = smooth(g0);
             boolean dark = bg.getRed() + bg.getGreen() + bg.getBlue() < 380;
-            g.setColor(isDragging ? NeuroSettings.ACCENT : dark ? isThumbRollover() ? new Color(0x7A, 0x66, 0xA0) : new Color(0x4F, 0x42, 0x6C) : isThumbRollover() ? new Color(0xC9, 0xAE, 0xDB) : new Color(0xDC, 0xCB, 0xE8));
-            g.fillRoundRect(r.x + 2, r.y + 2, r.width - 4, r.height - 4, 6, 6);
+            int x = r.x + 1, w = Math.max(6, r.width - 2), y = r.y + 2, h = Math.max(8, r.height - 4);
+            if (dark) g.setPaint(new GradientPaint(0, y, isDragging ? NeuroSettings.ACCENT : new Color(0x7A, 0x55, 0x92), 0, y + h, isDragging ? NeuroSettings.ACCENT_DARK : new Color(0x4F, 0x33, 0x66)));
+            else g.setPaint(new GradientPaint(0, y, isDragging ? NeuroSettings.ACCENT : isThumbRollover() ? new Color(0xFF, 0x9F, 0xD0) : new Color(0xFF, 0xC2, 0xE1), 0, y + h, isDragging ? NeuroSettings.ACCENT_DARK : isThumbRollover() ? new Color(0xF2, 0x62, 0xAA) : new Color(0xF7, 0x8F, 0xC6)));
+            g.fillRoundRect(x, y, w, h, w, w);
+            if (h >= 30 && w >= 7) { g.setColor(new Color(255, 255, 255, dark ? 150 : 215)); paintHeart(g, r.x + r.width / 2.0, y + Math.min(14, h / 2.0), w * 0.34); }
             g.dispose();
         }
     }

@@ -3,6 +3,7 @@ package com.group_finity.mascot.neuro;
 import com.group_finity.mascot.Mascot;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
@@ -54,10 +55,11 @@ import javax.swing.border.EmptyBorder;
 /** The 「對話與語音設定」 window: sidebar pages, cards of settings, live caption preview. */
 final class NeuroSettings {
     // palette (matches the pink NimROD theme of the menus)
-    static final Color ACCENT = new Color(0xE0, 0x4A, 0xAE), ACCENT_DARK = new Color(0xB8, 0x2F, 0x8C);
-    static final Color SIDE = new Color(0x1F, 0x1A, 0x2B), SIDE_SEL = new Color(0x34, 0x2A, 0x48), SIDE_TEXT = new Color(0xD8, 0xD0, 0xE6);
-    static final Color BG = new Color(0xF6, 0xF3, 0xFA), CARD = Color.WHITE, LINE = new Color(0xE9, 0xE3, 0xF0);
-    static final Color TEXT = new Color(0x2A, 0x22, 0x36), MUTED = new Color(0x7D, 0x73, 0x8C);
+    static final Color ACCENT = new Color(0xFF, 0x5F, 0xA8), ACCENT_DARK = new Color(0xD6, 0x2E, 0x80), ROSE = new Color(0xFF, 0x8F, 0xC4);
+    static final Color NEURO = new Color(0xFF, 0x6F, 0xB5), EVIL = new Color(0xE2, 0x3A, 0x5C), MINT = new Color(0x4F, 0xC9, 0x8F);
+    static final Color SIDE = new Color(0x2B, 0x14, 0x36), SIDE2 = new Color(0x4C, 0x1F, 0x57), SIDE_SEL = new Color(0x5B, 0x2A, 0x6A), SIDE_TEXT = new Color(0xF6, 0xE0, 0xEF);
+    static final Color BG = new Color(0xFF, 0xF7, 0xFB), CARD = Color.WHITE, LINE = new Color(0xF4, 0xDD, 0xEB);
+    static final Color TEXT = new Color(0x38, 0x22, 0x40), MUTED = new Color(0x88, 0x69, 0x97);
 
     static Font ui(int style, float size) { return ui(style, size, Lang.menu()); }
 
@@ -79,14 +81,80 @@ final class NeuroSettings {
 
     private static String t(String s) { return Lang.t(s); }
 
+    /** The rounded font that comes with the pet, for headings; the UI font when it is not there. */
+    static Font cute(int style, float size) {
+        for (String n : new String[]{"GenSenRounded2 TW H", "GenSenRounded2 TW", "GenSenRounded2"}) {
+            Font f = new Font(n, style, Math.round(size));
+            if (f.getFamily().toLowerCase(java.util.Locale.ROOT).startsWith("gensen")) return f.deriveFont(size);
+        }
+        return ui(Font.BOLD, size);
+    }
+
+    /** Soft pink backdrop of the pages, with a few hearts and sparkles. */
+    static void cuteBackdrop(Graphics g0, int w, int h) {
+        if (w <= 0 || h <= 0) return;
+        Graphics2D g = Light.smooth(g0);
+        g.setPaint(new GradientPaint(0, 0, new Color(0xFF, 0xFC, 0xFE), w, h, new Color(0xFF, 0xEF, 0xF8)));
+        g.fillRect(0, 0, w, h);
+        g.setPaint(new java.awt.RadialGradientPaint(new java.awt.geom.Point2D.Double(w * 0.92, 24), (float) Math.max(120, w * 0.35), new float[]{0f, 1f},
+            new Color[]{new Color(0xFF, 0xC4, 0xE4, 90), new Color(0xFF, 0xC4, 0xE4, 0)}));
+        g.fillRect(0, 0, w, h);
+        g.setPaint(new java.awt.RadialGradientPaint(new java.awt.geom.Point2D.Double(w * 0.06, h - 20), (float) Math.max(100, w * 0.3), new float[]{0f, 1f},
+            new Color[]{new Color(0xE6, 0xC6, 0xFA, 70), new Color(0xE6, 0xC6, 0xFA, 0)}));
+        g.fillRect(0, 0, w, h);
+        Object[][] marks = {{"♥", 0.985, 0.10, 14, new Color(0xFF, 0x8F, 0xC4, 120)}, {"✦", 0.955, 0.16, 12, new Color(0xFF, 0xB3, 0xD9, 150)},
+            {"♡", 0.03, 0.36, 16, new Color(0xE7, 0xC3, 0xF7, 110)}, {"♥", 0.045, 0.88, 11, new Color(0xFF, 0x9B, 0xCB, 100)}, {"✦", 0.96, 0.72, 10, new Color(0xFF, 0xC4, 0xE4, 130)}};
+        for (int i = 0; i < marks.length; i++) {
+            Object[] m = marks[i];
+            g.setFont(cute(Font.PLAIN, (Integer) m[3]));
+            Color mc = (Color) m[4];
+            int a = (int) (mc.getAlpha() * (0.75 + 0.25 * Math.sin(phase * 1.4 + i * 1.7)));
+            g.setColor(new Color(mc.getRed(), mc.getGreen(), mc.getBlue(), Math.max(20, Math.min(255, a))));
+            int x = (int) (w * (Double) m[1]) - 8, y = (int) (h * (Double) m[2] + Math.sin(phase + i * 1.3) * 6);
+            g.drawString((String) m[0], Math.max(8, Math.min(w - 24, x)), Math.max(24, y));
+        }
+        for (int i = 0; i < 7; i++) {             // slow little hearts drifting up
+            double tt = (phase * 0.045 + i * 0.19) % 1.0;
+            int x = (int) (w * ((i * 0.37 + 0.11) % 1.0) + Math.sin(phase * 0.7 + i) * 14);
+            int y = (int) (h + 20 - tt * (h + 40));
+            int al = (int) (95 * Math.sin(Math.PI * tt));
+            if (al <= 2) continue;
+            g.setColor(new Color(0xFF, 0x8F, 0xC4, al));
+            g.setFont(cute(Font.PLAIN, 10 + (i % 3) * 3));
+            g.drawString(i % 3 == 0 ? "♡" : "♥", Math.max(4, x), y);
+        }
+        g.dispose();
+    }
+
     private final JDialog d;
     private final Map<String, Supplier<String>> values = new LinkedHashMap<String, Supplier<String>>();
     private final Map<String, Runnable> resetters = new LinkedHashMap<String, Runnable>();
     private final List<Runnable> onChange = new ArrayList<Runnable>();
     private final CardLayout cards = new CardLayout();
-    private final JPanel pages = new JPanel(cards);
-    private final JPanel side = new JPanel();
+    private final JPanel pages = new JPanel(cards) {
+        @Override protected void paintComponent(Graphics g0) { super.paintComponent(g0); cuteBackdrop(g0, getWidth(), getHeight()); }
+    };
+    private final JPanel side = new JPanel() {
+        @Override protected void paintComponent(Graphics g0) {
+            Graphics2D g = Light.smooth(g0);
+            g.setPaint(new GradientPaint(0, 0, SIDE2, 0, getHeight(), SIDE));
+            g.fillRect(0, 0, getWidth(), getHeight());
+            g.setPaint(new java.awt.RadialGradientPaint(new java.awt.geom.Point2D.Double(getWidth() * 0.5, getHeight() * 0.78), (float) Math.max(60, getWidth() * 1.1),
+                new float[]{0f, 1f}, new Color[]{new Color(0xFF, 0x6F, 0xB5, 75), new Color(0xFF, 0x6F, 0xB5, 0)}));
+            g.fillRect(0, 0, getWidth(), getHeight());
+            g.setFont(cute(Font.PLAIN, 11));
+            for (int i = 0; i < 6; i++) {
+                int a = (int) (95 * (0.6 + 0.4 * Math.sin(phase * 1.2 + i)));
+                g.setColor(new Color(255, 190, 226, Math.max(10, a)));
+                g.drawString(i % 2 == 0 ? "✦" : "♥", (int) (getWidth() * (0.12 + 0.16 * i) + Math.sin(phase + i) * 4), (int) (getHeight() * (0.12 + 0.15 * i) + Math.cos(phase * 0.8 + i) * 5));
+            }
+            g.dispose();
+        }
+    };
     private final List<SideItem> sideItems = new ArrayList<SideItem>();
+    private static double phase;
+    private final List<JComponent> ambient = new ArrayList<JComponent>();
+    private javax.swing.Timer ambientTimer;
     private final Map<String, List<String>> pageKeys = new LinkedHashMap<String, List<String>>();
     private String currentPage;
     private List<String> collecting;
@@ -114,18 +182,27 @@ final class NeuroSettings {
 
     NeuroSettings(boolean first) {
         d = new JDialog((java.awt.Frame) null, first ? "Neuro · Language · 語言" : t("Neuro 桌寵設定"), !first);
+        d.setUndecorated(true);
         d.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+        ambient.add(pages); ambient.add(side);
+        ambientTimer = new javax.swing.Timer(70, e -> { if (d.isShowing()) for (JComponent c : ambient) c.repaint(); });
+        ambientTimer.start();
+        d.addWindowListener(new java.awt.event.WindowAdapter() { @Override public void windowClosed(java.awt.event.WindowEvent e) { ambientTimer.stop(); } });
         side.setLayout(new BoxLayout(side, BoxLayout.Y_AXIS));
         side.setBackground(SIDE);
         side.setBorder(new EmptyBorder(18, 10, 14, 10));
         side.setPreferredSize(new Dimension(186, 10));
-        JLabel brandText = new JLabel("<html><span style='font-size:14pt'>" + t("Neuro 桌寵") + "</span><br><span style='color:#9C90B2'>" + t("設定") + "</span></html>");
-        brandText.setFont(ui(Font.BOLD, 13));
+        JLabel brandText = new JLabel("<html><span style='font-size:13pt'>" + t("Neuro 桌寵") + "</span><br><span style='color:#FFB8DB'>♡ " + t("設定") + "</span></html>");
+        brandText.setFont(cute(Font.BOLD, 13));
         brandText.setForeground(Color.WHITE);
-        JPanel brand = new JPanel(new BorderLayout(10, 0));
+        JPanel faces = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 0, 0));
+        faces.setOpaque(false);
+        UiArt.Avatar nv = new UiArt.Avatar("avatar_neuro", 30, ROSE), ev = new UiArt.Avatar("avatar_evil", 30, EVIL);
+        if (nv.present()) faces.add(nv);
+        if (ev.present()) faces.add(ev);
+        JPanel brand = new JPanel(new BorderLayout(8, 0));
         brand.setOpaque(false);
-        UiArt.Avatar brandAv = new UiArt.Avatar("avatar_evil_wink", 40, ACCENT);
-        if (brandAv.present()) brand.add(brandAv, BorderLayout.WEST);
+        brand.add(faces, BorderLayout.WEST);
         brand.add(brandText, BorderLayout.CENTER);
         brand.setBorder(new EmptyBorder(0, 6, 18, 0));
         brand.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -146,11 +223,11 @@ final class NeuroSettings {
             buildEnginePage();
         }
         side.add(Box.createVerticalGlue());
-        UiArt.Fade art = new UiArt.Fade("side_neuro", 166, SIDE);
+        JComponent art = UiArt.get("side_neuro") != null ? new UiArt.Fade("side_neuro", 166, SIDE) : new UiArt.Twins(166);
         art.setAlignmentX(Component.LEFT_ALIGNMENT);
         side.add(art);
         side.add(Box.createVerticalStrut(10));
-        JLabel privacy = new JLabel("<html><div style='width:118px;color:#8E84A3'>" + t("除了看有沒有新版本、你按「安裝」、從網站點歌、打開天氣反應、自己填的 API 和 NeoTTS／Ollama 位址，全部在本機執行。") + "</div></html>");
+        JLabel privacy = new JLabel("<html><div style='width:118px;color:#D9C4E2'>" + t("除了看有沒有新版本、你按「安裝」、從網站點歌、打開天氣反應、自己填的 API 和 NeoTTS／Ollama 位址，全部在本機執行。") + "</div></html>");
         privacy.setFont(ui(Font.PLAIN, 11));
         privacy.setBorder(new EmptyBorder(0, 10, 0, 0));
         privacy.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -173,14 +250,159 @@ final class NeuroSettings {
         JPanel main = new JPanel(new BorderLayout());
         main.add(pages, BorderLayout.CENTER);
         main.add(south, BorderLayout.SOUTH);
+        JPanel row = new JPanel(new BorderLayout());
+        row.setBackground(BG);
+        if (!first) row.add(side, BorderLayout.WEST);
+        row.add(main, BorderLayout.CENTER);
+        JPanel root = new JPanel(new BorderLayout());
+        root.setBackground(BG);
+        root.setBorder(BorderFactory.createLineBorder(new Color(0xF2, 0xD2, 0xE4), 1));
+        root.add(chrome(), BorderLayout.NORTH);
+        root.add(row, BorderLayout.CENTER);
         d.getContentPane().setLayout(new BorderLayout());
-        if (!first) d.getContentPane().add(side, BorderLayout.WEST);
-        d.getContentPane().add(main, BorderLayout.CENTER);
+        d.getContentPane().add(root, BorderLayout.CENTER);
         d.getRootPane().setDefaultButton(ok);
         d.setSize(first ? 690 : 860, first ? Math.min(850, GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds().height) : 640);
         d.setMinimumSize(new Dimension(first ? 690 : 860, 520));
         d.setLocationRelativeTo(null);
+        try { d.setShape(new RoundRectangle2D.Double(0, 0, d.getWidth(), d.getHeight(), 18, 18)); } catch (Throwable ex) { }
+        d.getRootPane().registerKeyboardAction(e -> d.dispose(), javax.swing.KeyStroke.getKeyStroke("ESCAPE"), javax.swing.JComponent.WHEN_IN_FOCUSED_WINDOW);
         select(sideItems.get(0).name);
+    }
+
+    /** The pet's own title bar: a small gradient strip with the two faces and a round close button. */
+    private JPanel chrome() {
+        final JPanel bar = new JPanel(new BorderLayout(8, 0)) {
+            @Override protected void paintComponent(Graphics g0) {
+                Graphics2D g = Light.smooth(g0);
+                g.setPaint(new GradientPaint(0, 0, SIDE2, getWidth() * 0.55f, 0, ACCENT_DARK, true));
+                g.fillRect(0, 0, getWidth(), getHeight());
+                g.setFont(cute(Font.PLAIN, 12));
+                for (int i = 0; i < 10; i++) {
+                    g.setColor(new Color(255, 255, 255, 26 + (int) (18 * Math.sin(phase * 1.3 + i))));
+                    g.drawString(i % 2 == 0 ? "♥" : "✦", 170 + i * 44 + (int) (Math.sin(phase + i) * 5), 14 + (i * 29) % 22);
+                }
+                g.setColor(new Color(255, 255, 255, 30)); g.fillRect(0, getHeight() - 1, getWidth(), 1);
+                g.dispose();
+            }
+        };
+        bar.setOpaque(false);
+        bar.setBorder(new EmptyBorder(6, 12, 6, 8));
+        bar.setPreferredSize(new Dimension(10, 42));
+        JPanel left = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 6, 0));
+        left.setOpaque(false);
+        UiArt.Avatar n = new UiArt.Avatar("avatar_neuro", 26, new Color(255, 255, 255, 190)), ev = new UiArt.Avatar("avatar_evil", 26, new Color(255, 255, 255, 190));
+        if (n.present()) left.add(n);
+        if (ev.present()) left.add(ev);
+        JLabel name = new JLabel("<html><span style='font-size:12pt'>" + t("Neuro 桌寵") + "</span> <span style='color:#FFC9E4'>♡</span> <span style='color:#FFD9EC;font-size:9.5pt'>" + t("設定") + "</span></html>");
+        name.setFont(cute(Font.BOLD, 13)); name.setForeground(Color.WHITE);
+        left.add(name);
+        bar.add(left, BorderLayout.WEST);
+        JButton close = flatButton("✕", false);
+        close.setPreferredSize(new Dimension(34, 28));
+        close.setFont(ui(Font.BOLD, 15));
+        close.setToolTipText(t("關閉"));
+        close.addActionListener(e -> d.dispose());
+        JPanel right = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 0, 0));
+        right.setOpaque(false); right.add(close);
+        bar.add(right, BorderLayout.EAST);
+        new Dragger(d, bar, left, name, close);
+        return bar;
+    }
+
+    private static final class Dragger extends java.awt.event.MouseAdapter {
+        final JDialog w;
+        java.awt.Point press, at;
+        Dragger(JDialog w, JComponent... cs) { this.w = w; for (JComponent c : cs) { c.addMouseListener(this); c.addMouseMotionListener(this); } }
+        @Override public void mousePressed(java.awt.event.MouseEvent e) { press = e.getLocationOnScreen(); at = w.getLocation(); }
+        @Override public void mouseDragged(java.awt.event.MouseEvent e) {
+            if (press == null) return;
+            java.awt.Point p = e.getLocationOnScreen();
+            w.setLocation(at.x + p.x - press.x, at.y + p.y - press.y);
+        }
+    }
+
+    /** A little hand-drawn looking icon for every page in the sidebar. */
+    static String sideIconKey(String name) {
+        String n = name == null ? "" : name;
+        if (n.contains("語言") || n.matches("(?i).*language.*")) return "globe";
+        if (n.contains("字幕") || n.matches("(?i).*caption.*")) return "palette";
+        if (n.contains("講話") || n.matches("(?i).*speech.*")) return "bubble";
+        if (n.contains("語音") || n.matches("(?i).*voice.*")) return "mic";
+        if (n.contains("模型") || n.contains("偷看") || n.matches("(?i).*(llm|model|look).*")) return "chip";
+        if (n.contains("個性") || n.contains("提示") || n.matches("(?i).*(persona|prompt).*")) return "star";
+        if (n.contains("效能") || n.contains("遊戲") || n.matches("(?i).*(perf|game).*")) return "pad";
+        if (n.contains("心情") || n.contains("行為") || n.matches("(?i).*(mood|behav).*")) return "cloud";
+        if (n.contains("提醒") || n.contains("記憶") || n.matches("(?i).*(remind|memory).*")) return "bell";
+        if (n.contains("桌寵") || n.contains("基本") || n.matches("(?i).*(desktop|basic).*")) return "paw";
+        return "heart";
+    }
+
+    static void paintSideIcon(Graphics2D g, String key, double cx, double cy, Color c) {
+        Graphics2D q = (Graphics2D) g.create();
+        q.setColor(c);
+        q.setStroke(new BasicStroke(1.7f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        double r = 7;
+        if ("mic".equals(key)) {
+            q.fill(new RoundRectangle2D.Double(cx - 2.6, cy - 8, 5.2, 9.5, 4, 4));
+            q.draw(new java.awt.geom.Arc2D.Double(cx - 6, cy - 4, 12, 11, 200, 140, java.awt.geom.Arc2D.OPEN));
+            q.draw(new java.awt.geom.Line2D.Double(cx, cy + 7, cx, cy + 10));
+            q.draw(new java.awt.geom.Line2D.Double(cx - 4, cy + 10, cx + 4, cy + 10));
+        } else if ("bubble".equals(key)) {
+            q.fill(new RoundRectangle2D.Double(cx - 8, cy - 7, 16, 11, 6, 6));
+            q.fill(new java.awt.Polygon(new int[]{(int) cx - 4, (int) cx - 1, (int) cx + 1}, new int[]{(int) cy + 3, (int) cy + 3, (int) cy + 8}, 3));
+            q.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), 200));
+            q.fill(new java.awt.geom.Ellipse2D.Double(cx - 4.5, cy - 2.5, 2, 2)); q.fill(new java.awt.geom.Ellipse2D.Double(cx - 1, cy - 2.5, 2, 2)); q.fill(new java.awt.geom.Ellipse2D.Double(cx + 2.5, cy - 2.5, 2, 2));
+        } else if ("palette".equals(key)) {
+            q.fill(new RoundRectangle2D.Double(cx - 8, cy - 6, 16, 12, 6, 6));
+            q.setColor(new Color(255, 255, 255, 190));
+            q.fill(new java.awt.geom.Ellipse2D.Double(cx - 5, cy - 3, 2.4, 2.4)); q.fill(new java.awt.geom.Ellipse2D.Double(cx - 1, cy - 3.5, 2.4, 2.4)); q.fill(new java.awt.geom.Ellipse2D.Double(cx + 3, cy - 2.5, 2.4, 2.4));
+            q.fill(new RoundRectangle2D.Double(cx - 5, cy + 1, 9, 2, 2, 2));
+        } else if ("chip".equals(key)) {
+            q.draw(new RoundRectangle2D.Double(cx - 6, cy - 6, 12, 12, 3, 3));
+            q.fill(new RoundRectangle2D.Double(cx - 2.4, cy - 2.4, 4.8, 4.8, 1.5, 1.5));
+            for (int i = -3; i <= 3; i += 3) {
+                q.draw(new java.awt.geom.Line2D.Double(cx + i, cy - 9, cx + i, cy - 6));
+                q.draw(new java.awt.geom.Line2D.Double(cx + i, cy + 6, cx + i, cy + 9));
+                q.draw(new java.awt.geom.Line2D.Double(cx - 9, cy + i, cx - 6, cy + i));
+                q.draw(new java.awt.geom.Line2D.Double(cx + 6, cy + i, cx + 9, cy + i));
+            }
+        } else if ("star".equals(key)) {
+            java.awt.geom.Path2D.Double pstar = new java.awt.geom.Path2D.Double();
+            for (int i = 0; i < 8; i++) {
+                double a = -Math.PI / 2 + i * Math.PI / 4, rr = i % 2 == 0 ? r + 1.5 : r * 0.42;
+                double x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr;
+                if (i == 0) pstar.moveTo(x, y); else pstar.lineTo(x, y);
+            }
+            pstar.closePath(); q.fill(pstar);
+            q.fill(new java.awt.geom.Ellipse2D.Double(cx + 6, cy - 8, 2.2, 2.2));
+        } else if ("pad".equals(key)) {
+            q.fill(new RoundRectangle2D.Double(cx - 9, cy - 4, 18, 9, 8, 8));
+            q.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), 210));
+            q.fill(new RoundRectangle2D.Double(cx - 6, cy - 0.9, 5.5, 1.8, 1, 1)); q.fill(new RoundRectangle2D.Double(cx - 4.1, cy - 2.8, 1.8, 5.5, 1, 1));
+            q.setColor(new Color(255, 255, 255, 210));
+            q.fill(new java.awt.geom.Ellipse2D.Double(cx + 2.4, cy - 2.2, 2.3, 2.3)); q.fill(new java.awt.geom.Ellipse2D.Double(cx + 5.2, cy + 0.2, 2.3, 2.3));
+        } else if ("cloud".equals(key)) {
+            q.fill(new java.awt.geom.Ellipse2D.Double(cx - 8, cy - 3, 9, 8)); q.fill(new java.awt.geom.Ellipse2D.Double(cx - 2, cy - 6, 9, 10)); q.fill(new java.awt.geom.Ellipse2D.Double(cx + 2, cy - 1, 7, 6));
+            q.setColor(new Color(255, 255, 255, 200)); Light.paintHeart(q, cx - 0.5, cy + 2.2, 2.4);
+        } else if ("bell".equals(key)) {
+            q.fill(new java.awt.geom.Arc2D.Double(cx - 6.5, cy - 8, 13, 14, 0, 180, java.awt.geom.Arc2D.CHORD));
+            q.fill(new RoundRectangle2D.Double(cx - 7, cy - 1, 14, 3, 2, 2));
+            q.fill(new java.awt.geom.Ellipse2D.Double(cx - 2, cy + 4, 4, 4));
+            q.fill(new java.awt.geom.Ellipse2D.Double(cx - 6, cy - 10, 3, 3));
+        } else if ("paw".equals(key)) {
+            q.fill(new java.awt.geom.Ellipse2D.Double(cx - 4.5, cy - 0.5, 9, 7));
+            q.fill(new java.awt.geom.Ellipse2D.Double(cx - 7.5, cy - 6, 3.6, 4)); q.fill(new java.awt.geom.Ellipse2D.Double(cx - 2, cy - 8.5, 3.6, 4.2));
+            q.fill(new java.awt.geom.Ellipse2D.Double(cx + 3.5, cy - 6, 3.6, 4));
+            q.fill(new java.awt.geom.Ellipse2D.Double(cx + 5.5, cy - 1, 3, 3));
+        } else if ("globe".equals(key)) {
+            q.draw(new java.awt.geom.Ellipse2D.Double(cx - 7.5, cy - 7.5, 15, 15));
+            q.draw(new java.awt.geom.Ellipse2D.Double(cx - 3, cy - 7.5, 6, 15));
+            q.draw(new java.awt.geom.Line2D.Double(cx - 7.5, cy, cx + 7.5, cy));
+        } else {
+            Light.paintHeart(q, cx, cy, 6.5);
+        }
+        q.dispose();
     }
 
     void save() {
@@ -229,7 +451,7 @@ final class NeuroSettings {
         pageKeys.put(name, collecting);
         JPanel body = new JPanel();
         body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
-        body.setBackground(BG);
+        body.setOpaque(false);
         body.setBorder(new EmptyBorder(22, 26, 22, 26));
         JPanel head = new JPanel(new BorderLayout(18, 0));
         head.setOpaque(false);
@@ -239,7 +461,7 @@ final class NeuroSettings {
         words.setLayout(new BoxLayout(words, BoxLayout.Y_AXIS));
         words.add(Box.createVerticalGlue());
         JLabel t = new JLabel(t(title));
-        t.setFont(ui(Font.BOLD, 22)); t.setForeground(TEXT);
+        t.setFont(cute(Font.BOLD, 24)); t.setForeground(TEXT);
         words.add(t);
         if (subtitle != null) {
             JLabel s = new JLabel("<html><div style='width:300px'>" + t(subtitle) + "</div></html>");
@@ -249,14 +471,30 @@ final class NeuroSettings {
         }
         words.add(Box.createVerticalGlue());
         head.add(words, BorderLayout.CENTER);
+        JComponent badge = new JComponent() {
+            @Override protected void paintComponent(Graphics g0) {
+                Graphics2D g = Light.smooth(g0);
+                int sz = Math.min(getWidth(), getHeight());
+                g.setPaint(new GradientPaint(0, 0, ROSE, sz, sz, ACCENT_DARK));
+                g.fillOval(0, 0, sz, sz);
+                g.setColor(new Color(255, 255, 255, 60)); g.fillOval((int) (sz * 0.14), (int) (sz * 0.10), (int) (sz * 0.45), (int) (sz * 0.3));
+                g.setColor(new Color(255, 255, 255, 235)); Light.paintHeart(g, sz / 2.0, sz / 2.0 + 1, sz * 0.2);
+                g.dispose();
+            }
+        };
+        badge.setPreferredSize(new Dimension(44, 44));
+        head.add(badge, BorderLayout.WEST);
         String heroName = HERO.get(name);
         UiArt.Card hero = heroName == null ? null : new UiArt.Card(heroName, 132, 132);
         if (hero != null && hero.present()) head.add(hero, BorderLayout.EAST);
         head.setBorder(new EmptyBorder(0, 0, 8, 0));
         head.setMaximumSize(new Dimension(Integer.MAX_VALUE, head.getPreferredSize().height));
         body.add(head);
-        JPanel holder = new TrackWidth();
+        JPanel holder = new TrackWidth() {
+            @Override protected void paintComponent(Graphics g0) { super.paintComponent(g0); cuteBackdrop(g0, getWidth(), getHeight()); }
+        };
         holder.setBackground(BG);
+        ambient.add(holder);
         holder.add(body, BorderLayout.NORTH);
         JScrollPane sp = Light.scroll(new JScrollPane(holder), BG);
         sp.getVerticalScrollBar().setUnitIncrement(18);
@@ -292,17 +530,22 @@ final class NeuroSettings {
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             boolean sel = name.equals(currentPage);
-            if (sel || hover) { g.setColor(sel ? SIDE_SEL : new Color(0x2A, 0x23, 0x3A)); g.fill(new RoundRectangle2D.Double(0, 2, getWidth(), getHeight() - 4, 10, 10)); }
-            if (sel) { g.setColor(ACCENT); g.fillRoundRect(0, 9, 4, getHeight() - 18, 4, 4); }
-            g.setFont(ui(sel ? Font.BOLD : Font.PLAIN, 13.5f));
+            if (sel || hover) {
+                if (sel) g.setPaint(new GradientPaint(0, 0, ACCENT, getWidth(), 0, ACCENT_DARK));
+                else g.setColor(new Color(0xFF, 0xFF, 0xFF, 28));
+                g.fill(new RoundRectangle2D.Double(0, 2, getWidth(), getHeight() - 4, 16, 16));
+            }
+            paintSideIcon(g, sideIconKey(name), 22, getHeight() / 2.0, sel ? Color.WHITE : new Color(255, 199, 229));
+            g.setFont(cute(sel ? Font.BOLD : Font.PLAIN, 13.5f));
             g.setColor(sel ? Color.WHITE : SIDE_TEXT);
-            g.drawString(t(name), 16, getHeight() / 2 + g.getFontMetrics().getAscent() / 2 - 2);
+            g.drawString(t(name), 40, getHeight() / 2 + g.getFontMetrics().getAscent() / 2 - 2);
+            if (sel) { g.setFont(ui(Font.PLAIN, 12)); g.setColor(new Color(255, 255, 255, 200)); g.drawString("♥", getWidth() - 24, getHeight() / 2 + 4); }
             g.dispose();
         }
     }
 
     /** Page body that always fits the window's width (only scrolls vertically). */
-    static final class TrackWidth extends JPanel implements javax.swing.Scrollable {
+    static class TrackWidth extends JPanel implements javax.swing.Scrollable {
         TrackWidth() { super(new BorderLayout()); }
         public Dimension getPreferredScrollableViewportSize() { return getPreferredSize(); }
         public int getScrollableUnitIncrement(Rectangle r, int o, int dir) { return 18; }
@@ -324,8 +567,8 @@ final class NeuroSettings {
             setBorder(new EmptyBorder(14, 18, 12, 18));
             setAlignmentX(Component.LEFT_ALIGNMENT);
             if (heading != null) {
-                JLabel h = new JLabel(t(heading));
-                h.setFont(ui(Font.BOLD, 12));
+                JLabel h = new JLabel("<html><span style='color:#FF6FB0'>♥</span>&nbsp; " + t(heading) + "</html>");
+                h.setFont(cute(Font.BOLD, 12.5f));
                 h.setForeground(ACCENT_DARK);
                 h.setAlignmentX(Component.LEFT_ALIGNMENT);
                 h.setBorder(new EmptyBorder(14, 4, 6, 0));
@@ -337,12 +580,12 @@ final class NeuroSettings {
         @Override protected void paintComponent(Graphics g0) {
             Graphics2D g = (Graphics2D) g0.create();
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setColor(new Color(60, 30, 90, 14));
-            g.fill(new RoundRectangle2D.Double(0, 2, getWidth() - 1, getHeight() - 2, 16, 16));
-            g.setColor(CARD);
-            g.fill(new RoundRectangle2D.Double(0, 0, getWidth() - 1, getHeight() - 3, 16, 16));
+            g.setColor(new Color(255, 95, 168, 26));
+            g.fill(new RoundRectangle2D.Double(0, 3, getWidth() - 1, getHeight() - 3, 20, 20));
+            g.setPaint(new GradientPaint(0, 0, new Color(0xFF, 0xFE, 0xFF), 0, getHeight(), new Color(0xFF, 0xF8, 0xFC)));
+            g.fill(new RoundRectangle2D.Double(0, 0, getWidth() - 1, getHeight() - 3, 20, 20));
             g.setColor(LINE);
-            g.draw(new RoundRectangle2D.Double(0, 0, getWidth() - 1, getHeight() - 3, 16, 16));
+            g.draw(new RoundRectangle2D.Double(0, 0, getWidth() - 1, getHeight() - 3, 20, 20));
             g.dispose();
         }
 
@@ -507,12 +750,14 @@ final class NeuroSettings {
             Graphics2D g = (Graphics2D) g0.create();
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             int w = 44, h = 24, y = (getHeight() - h) / 2;
-            g.setColor(on ? ACCENT : new Color(0xCF, 0xC7, 0xDB));
+            if (on) g.setPaint(new GradientPaint(0, y, ROSE, w, y + h, ACCENT_DARK));
+            else g.setColor(new Color(0xF3, 0xDD, 0xEB));
             g.fillRoundRect(0, y, w, h, h, h);
-            g.setColor(new Color(0, 0, 0, 30));
-            g.fillOval(on ? w - h + 3 : 3, y + 4, h - 6, h - 6);
+            g.setColor(new Color(214, 46, 128, 40));
+            g.fillOval(on ? w - h + 3 : 3, y + 5, h - 6, h - 6);
             g.setColor(Color.WHITE);
             g.fillOval(on ? w - h + 3 : 3, y + 3, h - 6, h - 6);
+            if (on) { g.setColor(ACCENT); g.setFont(ui(Font.BOLD, 10)); g.drawString("♥", w / 2 - 7, y + h / 2 + 4); }
             g.dispose();
         }
     }
@@ -565,8 +810,12 @@ final class NeuroSettings {
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             int w = getWidth(), h = getHeight(), n = labels.length, cw = w / n;
-            g.setColor(new Color(0xEF, 0xEA, 0xF5)); g.fillRoundRect(0, 0, w - 1, h - 1, h, h);
-            g.setColor(ACCENT); g.fillRoundRect(sel * cw + 2, 2, cw - 4, h - 5, h - 4, h - 4);
+            g.setColor(new Color(0xFB, 0xE7, 0xF3)); g.fillRoundRect(0, 0, w - 1, h - 1, h, h);
+            g.setColor(new Color(0xF0, 0xC6, 0xDD)); g.drawRoundRect(0, 0, w - 1, h - 1, h, h);
+            g.setColor(new Color(214, 46, 128, 40)); g.fillRoundRect(sel * cw + 2, 3, cw - 4, h - 4, h - 4, h - 4);
+            g.setPaint(new GradientPaint(sel * cw, 0, ACCENT, (sel + 1) * cw, 0, ACCENT_DARK));
+            g.fillRoundRect(sel * cw + 2, 2, cw - 4, h - 5, h - 4, h - 4);
+            g.setColor(new Color(255, 255, 255, 90)); g.drawRoundRect(sel * cw + 4, 3, cw - 8, h - 8, h - 6, h - 6);
             g.setFont(ui(Font.BOLD, 13));
             for (int i = 0; i < n; i++) {
                 int tw = g.getFontMetrics().stringWidth(labels[i]);
@@ -591,9 +840,15 @@ final class NeuroSettings {
             @Override protected void paintComponent(Graphics g0) {
                 Graphics2D g = (Graphics2D) g0.create();
                 g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                if (primary) { g.setColor(!isEnabled() ? new Color(0xE4, 0xDD, 0xEC) : hover ? ACCENT_DARK : ACCENT); g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12); }
-                else { g.setColor(hover ? new Color(0xEC, 0xE6, 0xF3) : Color.WHITE); g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12);
-                       g.setColor(new Color(0xD9, 0xD1, 0xE4)); g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12); }
+                if (primary) {
+                    g.setColor(new Color(214, 46, 128, 40)); g.fillRoundRect(1, 3, getWidth() - 2, getHeight() - 2, 16, 16);
+                    if (!isEnabled()) g.setColor(new Color(0xF0, 0xDD, 0xEA));
+                    else g.setPaint(hover ? new GradientPaint(0, 0, ROSE, getWidth(), 0, ACCENT) : new GradientPaint(0, 0, ACCENT, getWidth(), getHeight(), ACCENT_DARK));
+                    g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 3, 16, 16);
+                } else {
+                    g.setColor(hover ? new Color(0xFF, 0xEE, 0xF7) : Color.WHITE); g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 3, 16, 16);
+                    g.setColor(hover ? ACCENT : new Color(0xF2, 0xCF, 0xE2)); g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 3, 16, 16);
+                }
                 g.dispose();
                 super.paintComponent(g0);
             }

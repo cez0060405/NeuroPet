@@ -7,6 +7,7 @@ import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -93,18 +94,43 @@ public final class TalkBox {
 
     TalkBox() {
         d = new JDialog((java.awt.Frame) null, t("跟牠們說話"), false);
+        d.setUndecorated(true);
         d.setAlwaysOnTop(true);
         Brain.talkWindow = d;
 
         // header: avatar of the one you talk to + title
-        avatar = new UiArt.Avatar((BufferedImage) null, 46, NeuroSettings.ACCENT);
-        title.setFont(NeuroSettings.ui(Font.BOLD, 17)); title.setForeground(NeuroSettings.TEXT);
+        avatar = new UiArt.Avatar((BufferedImage) null, 46, Color.WHITE);
+        title.setFont(NeuroSettings.cute(Font.BOLD, 18)); title.setForeground(Color.WHITE);
         JLabel hint = new JLabel(t("問「我在幹嘛？」牠會偷看一下你的螢幕"));
-        hint.setFont(NeuroSettings.ui(Font.PLAIN, 12)); hint.setForeground(NeuroSettings.MUTED);
+        hint.setFont(NeuroSettings.ui(Font.PLAIN, 12)); hint.setForeground(new Color(0xFF, 0xD3, 0xEA));
         JPanel words = new JPanel(new BorderLayout(0, 2)); words.setOpaque(false);
         words.add(title, BorderLayout.NORTH); words.add(hint, BorderLayout.SOUTH);
-        JPanel header = new JPanel(new BorderLayout(12, 0)); header.setOpaque(false);
+        final JPanel header = new JPanel(new BorderLayout(12, 0)) {
+            @Override protected void paintComponent(Graphics g0) {
+                Graphics2D g = Light.smooth(g0);
+                g.setPaint(new GradientPaint(0, 0, NeuroSettings.SIDE2, getWidth(), getHeight(), NeuroSettings.ACCENT_DARK));
+                g.fill(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), 26, 26));
+                g.setColor(new Color(255, 255, 255, 34)); g.setFont(NeuroSettings.ui(Font.PLAIN, 12));
+                for (int i = 0; i < 7; i++) g.drawString(i % 2 == 0 ? "♥" : "✦", 130 + i * 44, 16 + (i * 31) % 34);
+                g.dispose();
+            }
+        };
+        header.setOpaque(false);
+        header.setBorder(new EmptyBorder(12, 14, 12, 10));
         header.add(avatar, BorderLayout.WEST); header.add(words, BorderLayout.CENTER);
+        JButton xclose = NeuroSettings.flatButton("✕", false);
+        xclose.setPreferredSize(new Dimension(34, 30));
+        xclose.setFont(NeuroSettings.ui(Font.BOLD, 15));
+        xclose.setToolTipText(t("關閉"));
+        xclose.addActionListener(e -> d.dispose());
+        JPanel hright = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0)); hright.setOpaque(false); hright.add(xclose);
+        header.add(hright, BorderLayout.EAST);
+        java.awt.event.MouseAdapter drag = new java.awt.event.MouseAdapter() {
+            java.awt.Point press, at;
+            @Override public void mousePressed(MouseEvent e) { press = e.getLocationOnScreen(); at = d.getLocation(); }
+            @Override public void mouseDragged(MouseEvent e) { if (press == null) return; java.awt.Point pt = e.getLocationOnScreen(); d.setLocation(at.x + pt.x - press.x, at.y + pt.y - press.y); }
+        };
+        for (java.awt.Component c : new java.awt.Component[]{header, words, title, hint, avatar}) { c.addMouseListener(drag); c.addMouseMotionListener(drag); }
 
         // who
         JPanel whoRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0)); whoRow.setOpaque(false);
@@ -114,16 +140,16 @@ public final class TalkBox {
 
         // history
         log.setLayout(new BoxLayout(log, BoxLayout.Y_AXIS));
-        log.setBackground(Color.WHITE);
+        log.setBackground(new Color(0xFF, 0xF9, 0xFD));
         log.setBorder(new EmptyBorder(8, 8, 8, 8));
         JPanel logHolder = new NeuroSettings.TrackWidth();
-        logHolder.setBackground(Color.WHITE);
+        logHolder.setBackground(new Color(0xFF, 0xF9, 0xFD));
         logHolder.add(log, BorderLayout.NORTH);
-        logScroll = Light.scroll(new JScrollPane(logHolder), Color.WHITE);
-        logScroll.setBorder(BorderFactory.createLineBorder(new Color(0xE4, 0xDC, 0xEE), 1, true));
+        logScroll = Light.scroll(new JScrollPane(logHolder), new Color(0xFF, 0xF9, 0xFD));
+        logScroll.setBorder(BorderFactory.createLineBorder(new Color(0xF6, 0xD8, 0xE9), 1, true));
         logScroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         logScroll.getVerticalScrollBar().setUnitIncrement(16);
-        logScroll.setPreferredSize(new Dimension(440, 210));
+        logScroll.setPreferredSize(new Dimension(470, 230));
         note("選好要跟誰說，然後打字。例如：我要工作了別吵、去跟 Evil 玩、你們兩個聊聊天。");
         note("也可以叫牠們提醒你或記住你的事：30 分鐘後叫我收衣服、明天早上七點叫我起床、叫我小明、我喜歡拉麵。");
 
@@ -147,7 +173,7 @@ public final class TalkBox {
         JPanel p = new JPanel();
         p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
         p.setBackground(NeuroSettings.BG);
-        p.setBorder(new EmptyBorder(14, 16, 10, 16));
+        p.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(new Color(0xF2, 0xD2, 0xE4), 1), new EmptyBorder(12, 14, 10, 14)));
         for (JComponent c : new JComponent[]{header, whoRow, logScroll, quick, row, status}) {
             c.setAlignmentX(0f);
             p.add(c);
@@ -158,6 +184,8 @@ public final class TalkBox {
         d.pack();
         d.setMinimumSize(d.getSize());
         d.setLocationRelativeTo(null);
+        try { d.setShape(new RoundRectangle2D.Double(0, 0, d.getWidth(), d.getHeight(), 22, 22)); } catch (Throwable ex) { }
+        d.getRootPane().registerKeyboardAction(e -> d.dispose(), javax.swing.KeyStroke.getKeyStroke("ESCAPE"), javax.swing.JComponent.WHEN_IN_FOCUSED_WINDOW);
     }
 
     /** Beside the mascot (the caption above its head stays visible), inside the screen. */
@@ -267,17 +295,23 @@ public final class TalkBox {
             setOpaque(false);
             setBorder(new EmptyBorder(3, 0, 3, 0));
             final boolean mine = set == null;
+            final String whoSet = mine ? "" : Brain.base(set);
+            final Color ink = "Eviling".equals(whoSet) ? NeuroSettings.EVIL : "Tuteling".equals(whoSet) ? NeuroSettings.MINT : NeuroSettings.NEURO;
+            final Color face = "Eviling".equals(whoSet) ? new Color(0xFF, 0xE8, 0xEB) : "Tuteling".equals(whoSet) ? new Color(0xE4, 0xF7, 0xEC) : new Color(0xFF, 0xE6, 0xF2);
+            final Color rim = "Eviling".equals(whoSet) ? new Color(0xF5, 0xBF, 0xC8) : "Tuteling".equals(whoSet) ? new Color(0xB8, 0xE3, 0xC9) : new Color(0xFF, 0xC4, 0xE0);
+            String inkHex = String.format("#%02X%02X%02X", ink.getRed(), ink.getGreen(), ink.getBlue());
             String text = mine ? line : Lang.shown(set, line), under = mine ? null : Lang.under(set, line);
             JLabel t = new JLabel("<html><div style='width:" + (mine ? 250 : 270) + "px'>"
-                + (mine ? "" : "<b style='color:#B82F8C'>" + NeuroMenus.displayName(set) + "</b><br>") + esc(text) + "</div></html>");
+                + (mine ? "" : "<b style='color:" + inkHex + "'>" + NeuroMenus.displayName(set) + "</b><br>") + esc(text) + "</div></html>");
             t.setFont(NeuroSettings.ui(Font.PLAIN, 13, script(text)));
             t.setForeground(mine ? Color.WHITE : NeuroSettings.TEXT);
             JPanel bubble = new JPanel(new BorderLayout()) {
                 @Override protected void paintComponent(Graphics g0) {
                     Graphics2D g = (Graphics2D) g0.create();
                     g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                    g.setColor(mine ? NeuroSettings.ACCENT : new Color(0xF3, 0xEE, 0xF8));
-                    g.fill(new RoundRectangle2D.Double(0, 0, getWidth() - 1, getHeight() - 1, 16, 16));
+                    if (mine) g.setPaint(new GradientPaint(0, 0, NeuroSettings.ACCENT, getWidth(), getHeight(), NeuroSettings.ACCENT_DARK));
+                    else { g.setColor(face); g.fill(new RoundRectangle2D.Double(0, 0, getWidth() - 1, getHeight() - 1, 18, 18)); g.setColor(rim); g.draw(new RoundRectangle2D.Double(0, 0, getWidth() - 1, getHeight() - 1, 18, 18)); }
+                    if (mine) g.fill(new RoundRectangle2D.Double(0, 0, getWidth() - 1, getHeight() - 1, 18, 18));
                     g.dispose();
                 }
             };
@@ -298,7 +332,7 @@ public final class TalkBox {
                 BufferedImage f = UiArt.face(set);
                 if (f != null) {
                     JPanel av = new JPanel(new BorderLayout()); av.setOpaque(false);
-                    av.add(new UiArt.Avatar(f, 28, NeuroSettings.ACCENT), BorderLayout.NORTH);
+                    av.add(new UiArt.Avatar(f, 28, "Eviling".equals(whoSet) ? NeuroSettings.EVIL : NeuroSettings.NEURO), BorderLayout.NORTH);
                     add(av, BorderLayout.WEST);
                 }
             }
@@ -388,8 +422,9 @@ public final class TalkBox {
     final class Quick extends JLabel {
         Quick(final String text) {
             super(text);
-            setFont(NeuroSettings.ui(Font.PLAIN, 12));
+            setFont(NeuroSettings.ui(Font.BOLD, 12));
             setForeground(NeuroSettings.ACCENT_DARK);
+            setOpaque(true); setBackground(Color.WHITE);
             setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(new Color(0xEB, 0xC8, 0xE0), 1, true), new EmptyBorder(3, 9, 3, 9)));
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             setToolTipText(t("直接說「" + text + "」"));
