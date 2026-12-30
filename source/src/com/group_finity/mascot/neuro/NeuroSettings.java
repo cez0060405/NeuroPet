@@ -56,11 +56,12 @@ import javax.swing.border.EmptyBorder;
 final class NeuroSettings {
     // palette (matches the pink NimROD theme of the menus)
     /* The colours of vedal.ai: deep plum night, hairline borders, Neuro pink and Evil coral. */
-    static final Color ACCENT = new Color(0xF2, 0xA5, 0xB6), ACCENT_DARK = new Color(0xE0, 0x8A, 0x9E), MAUVE = new Color(0x8B, 0x45, 0x67), ROSE = new Color(0xF9, 0xC9, 0xD3);
-    static final Color NEURO = new Color(0xF2, 0xA5, 0xB6), EVIL = new Color(0xE8, 0x63, 0x6B), MINT = new Color(0x7E, 0xD9, 0xA8);
-    static final Color SIDE = new Color(0x0B, 0x09, 0x10), SIDE2 = new Color(0x1A, 0x10, 0x18), SIDE_SEL = new Color(0x34, 0x24, 0x2E), SIDE_TEXT = new Color(0xE9, 0xDF, 0xE3);
-    static final Color SURF = new Color(0x15, 0x13, 0x1A), SURF2 = new Color(0x1E, 0x1B, 0x24), BG = new Color(0x0E, 0x0C, 0x10), CARD = new Color(0x15, 0x13, 0x1A), LINE = new Color(0x2A, 0x26, 0x30);
-    static final Color TEXT = new Color(0xF0, 0xEC, 0xE8), MUTED = new Color(0x9E, 0x98, 0xA4);
+    /* Warm Claude palette: off-white paper, warm sand lines, clay accent; character colours only as small touches. */
+    static final Color ACCENT = new Color(0xD9, 0x77, 0x57), ACCENT_DARK = new Color(0xC4, 0x65, 0x3A), MAUVE = new Color(0xC4, 0x65, 0x3A), ROSE = new Color(0xF5, 0xE6, 0xD3);
+    static final Color NEURO = new Color(0xE5, 0x8A, 0xA3), EVIL = new Color(0xC7, 0x5B, 0x5B), MINT = new Color(0x6B, 0x8F, 0x71);
+    static final Color SIDE = new Color(0xF3, 0xED, 0xE6), SIDE2 = new Color(0xF3, 0xED, 0xE6), SIDE_SEL = new Color(0xF5, 0xE6, 0xD3), SIDE_TEXT = new Color(0x4A, 0x45, 0x43);
+    static final Color SURF = new Color(0xFF, 0xFF, 0xFF), SURF2 = new Color(0xFA, 0xF8, 0xF5), BG = new Color(0xFA, 0xF8, 0xF5), CARD = new Color(0xFF, 0xFF, 0xFF), LINE = new Color(0xE8, 0xDD, 0xD3);
+    static final Color TEXT = new Color(0x1A, 0x1A, 0x1A), MUTED = new Color(0x71, 0x6A, 0x65);
 
     static Font ui(int style, float size) { return ui(style, size, Lang.menu()); }
 
@@ -84,49 +85,14 @@ final class NeuroSettings {
 
     /** The rounded font that comes with the pet, for headings; the UI font when it is not there. */
     static Font cute(int style, float size) {
-        for (String n : new String[]{"GenSenRounded2 TW H", "GenSenRounded2 TW", "GenSenRounded2"}) {
-            Font f = new Font(n, style, Math.round(size));
-            if (f.getFamily().toLowerCase(java.util.Locale.ROOT).startsWith("gensen")) return f.deriveFont(size);
-        }
-        return ui(Font.BOLD, size);
+        return new Font(Font.SERIF, style, Math.round(size)).deriveFont(size);   // quiet serif display for page titles only
     }
 
     /** Soft pink backdrop of the pages, with a few hearts and sparkles. */
     static void cuteBackdrop(Graphics g0, int w, int h) {
         if (w <= 0 || h <= 0) return;
-        Graphics2D g = Light.smooth(g0);
-        g.setPaint(new GradientPaint(0, 0, new Color(0x12, 0x0F, 0x15), w, h, new Color(0x0C, 0x0A, 0x0E)));
-        g.fillRect(0, 0, w, h);
-        g.setPaint(new java.awt.RadialGradientPaint(new java.awt.geom.Point2D.Double(w * 0.92, 16), (float) Math.max(140, w * 0.42), new float[]{0f, 1f},
-            new Color[]{new Color(0xF2, 0xA5, 0xB6, 42), new Color(0xF2, 0xA5, 0xB6, 0)}));
-        g.fillRect(0, 0, w, h);
-        g.setPaint(new java.awt.RadialGradientPaint(new java.awt.geom.Point2D.Double(w * 0.04, h - 10), (float) Math.max(120, w * 0.36), new float[]{0f, 1f},
-            new Color[]{new Color(0x8B, 0x45, 0x67, 70), new Color(0x8B, 0x45, 0x67, 0)}));
-        g.fillRect(0, 0, w, h);
-        g.setColor(new Color(0x2A, 0x26, 0x30, 120));             // a faint dotted grid, like the site's hairlines
-        for (int yy = 18; yy < h; yy += 34) for (int xx = (yy / 34 % 2) * 17 + 10; xx < w; xx += 34) g.fillOval(xx, yy, 2, 2);
-        Object[][] marks = {{"♥", 0.985, 0.10, 14, new Color(0xF2, 0xA5, 0xB6, 118)}, {"✦", 0.955, 0.16, 12, new Color(0xF9, 0xC9, 0xD3, 150)},
-            {"♡", 0.03, 0.36, 16, new Color(0xE8, 0x63, 0x6B, 110)}, {"♥", 0.045, 0.88, 11, new Color(0xF2, 0xA5, 0xB6, 95)}, {"✦", 0.96, 0.72, 10, new Color(0xF9, 0xC9, 0xD3, 130)}};
-        for (int i = 0; i < marks.length; i++) {
-            Object[] m = marks[i];
-            g.setFont(cute(Font.PLAIN, (Integer) m[3]));
-            Color mc = (Color) m[4];
-            int a = (int) (mc.getAlpha() * (0.75 + 0.25 * Math.sin(phase * 1.4 + i * 1.7)));
-            g.setColor(new Color(mc.getRed(), mc.getGreen(), mc.getBlue(), Math.max(20, Math.min(255, a))));
-            int x = (int) (w * (Double) m[1]) - 8, y = (int) (h * (Double) m[2] + Math.sin(phase + i * 1.3) * 6);
-            g.drawString((String) m[0], Math.max(8, Math.min(w - 24, x)), Math.max(24, y));
-        }
-        for (int i = 0; i < 7; i++) {             // slow little hearts drifting up
-            double tt = (phase * 0.045 + i * 0.19) % 1.0;
-            int x = (int) (w * ((i * 0.37 + 0.11) % 1.0) + Math.sin(phase * 0.7 + i) * 14);
-            int y = (int) (h + 20 - tt * (h + 40));
-            int al = (int) (88 * Math.sin(Math.PI * tt));
-            if (al <= 2) continue;
-            g.setColor(new Color(0xF2, 0xA5, 0xB6, al));
-            g.setFont(cute(Font.PLAIN, 10 + (i % 3) * 3));
-            g.drawString(i % 3 == 0 ? "♡" : "♥", Math.max(4, x), y);
-        }
-        g.dispose();
+        g0.setColor(BG);
+        g0.fillRect(0, 0, w, h);
     }
 
     private final JDialog d;
@@ -140,26 +106,17 @@ final class NeuroSettings {
     private final JPanel side = new JPanel() {
         @Override protected void paintComponent(Graphics g0) {
             Graphics2D g = Light.smooth(g0);
-            g.setPaint(new GradientPaint(0, 0, SIDE2, 0, getHeight(), SIDE));
+            g.setColor(SIDE);
             g.fillRect(0, 0, getWidth(), getHeight());
-            g.setPaint(new java.awt.RadialGradientPaint(new java.awt.geom.Point2D.Double(getWidth() * 0.5, getHeight() * 0.78), (float) Math.max(60, getWidth() * 1.1),
-                new float[]{0f, 1f}, new Color[]{new Color(0xF2, 0xA5, 0xB6, 48), new Color(0xF2, 0xA5, 0xB6, 0)}));
-            g.fillRect(0, 0, getWidth(), getHeight());
-            g.setFont(cute(Font.PLAIN, 11));
-            for (int i = 0; i < 6; i++) {
-                int a = (int) (95 * (0.6 + 0.4 * Math.sin(phase * 1.2 + i)));
-                g.setColor(new Color(0xF2, 0xA5, 0xB6, Math.max(10, a)));
-                g.drawString(i % 2 == 0 ? "✦" : "♥", (int) (getWidth() * (0.12 + 0.16 * i) + Math.sin(phase + i) * 4), (int) (getHeight() * (0.12 + 0.15 * i) + Math.cos(phase * 0.8 + i) * 5));
-            }
+            g.setColor(LINE);
+            g.fillRect(getWidth() - 1, 0, 1, getHeight());
             g.dispose();
         }
     };
     private final List<SideItem> sideItems = new ArrayList<SideItem>();
-    private static double phase;
-    private final List<JComponent> ambient = new ArrayList<JComponent>();
-    private javax.swing.Timer ambientTimer;
     private final Map<String, List<String>> pageKeys = new LinkedHashMap<String, List<String>>();
     private String currentPage;
+    private String lastSideGroup;
     private List<String> collecting;
 
     static void open(final String page) {
@@ -187,30 +144,10 @@ final class NeuroSettings {
         d = new JDialog((java.awt.Frame) null, first ? "Neuro · Language · 語言" : t("Neuro 桌寵設定"), !first);
         d.setUndecorated(true);
         d.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
-        ambient.add(pages); ambient.add(side);
-        ambientTimer = new javax.swing.Timer(70, e -> { if (d.isShowing()) for (JComponent c : ambient) c.repaint(); });
-        ambientTimer.start();
-        d.addWindowListener(new java.awt.event.WindowAdapter() { @Override public void windowClosed(java.awt.event.WindowEvent e) { ambientTimer.stop(); } });
         side.setLayout(new BoxLayout(side, BoxLayout.Y_AXIS));
         side.setBackground(SIDE);
-        side.setBorder(new EmptyBorder(18, 10, 14, 10));
-        side.setPreferredSize(new Dimension(186, 10));
-        JLabel brandText = new JLabel("<html><span style='font-size:13pt'>" + t("Neuro 桌寵") + "</span><br><span style='color:#FFB8DB'>♡ " + t("設定") + "</span></html>");
-        brandText.setFont(cute(Font.BOLD, 13));
-        brandText.setForeground(Color.WHITE);
-        JPanel faces = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 0, 0));
-        faces.setOpaque(false);
-        UiArt.Avatar nv = new UiArt.Avatar("avatar_neuro", 30, ROSE), ev = new UiArt.Avatar("avatar_evil", 30, EVIL);
-        if (nv.present()) faces.add(nv);
-        if (ev.present()) faces.add(ev);
-        JPanel brand = new JPanel(new BorderLayout(8, 0));
-        brand.setOpaque(false);
-        brand.add(faces, BorderLayout.WEST);
-        brand.add(brandText, BorderLayout.CENTER);
-        brand.setBorder(new EmptyBorder(0, 6, 3, 0));
-        brand.setAlignmentX(Component.LEFT_ALIGNMENT);
-        brand.setMaximumSize(new Dimension(Integer.MAX_VALUE, 64));
-        side.add(brand);
+        side.setBorder(new EmptyBorder(12, 12, 10, 12));
+        side.setPreferredSize(new Dimension(204, 10));
         pages.setBackground(BG);
 
         buildLanguagePage(first);
@@ -220,9 +157,9 @@ final class NeuroSettings {
             buildVoicePage();
             buildLlmPage();
             buildPersonaPage();
-            buildPerfPage();
             buildLifePage();
             buildRemindPage();
+            buildPerfPage();
             buildEnginePage();
         }
         side.add(Box.createVerticalGlue());
@@ -265,8 +202,8 @@ final class NeuroSettings {
         d.getContentPane().setLayout(new BorderLayout());
         d.getContentPane().add(root, BorderLayout.CENTER);
         d.getRootPane().setDefaultButton(ok);
-        d.setSize(first ? 690 : 860, first ? Math.min(850, GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds().height) : 640);
-        d.setMinimumSize(new Dimension(first ? 690 : 860, 520));
+        d.setSize(first ? 700 : 900, first ? Math.min(850, GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds().height) : 700);
+        d.setMinimumSize(new Dimension(first ? 700 : 900, 600));
         d.setLocationRelativeTo(null);
         try { d.setShape(new RoundRectangle2D.Double(0, 0, d.getWidth(), d.getHeight(), 18, 18)); } catch (Throwable ex) { }
         d.getRootPane().registerKeyboardAction(e -> d.dispose(), javax.swing.KeyStroke.getKeyStroke("ESCAPE"), javax.swing.JComponent.WHEN_IN_FOCUSED_WINDOW);
@@ -278,32 +215,28 @@ final class NeuroSettings {
         final JPanel bar = new JPanel(new BorderLayout(8, 0)) {
             @Override protected void paintComponent(Graphics g0) {
                 Graphics2D g = Light.smooth(g0);
-                g.setPaint(new GradientPaint(0, 0, SIDE2, getWidth(), 0, new Color(0x6B, 0x30, 0x4C)));
+                g.setColor(CARD);
                 g.fillRect(0, 0, getWidth(), getHeight());
-                g.setFont(cute(Font.PLAIN, 12));
-                for (int i = 0; i < 10; i++) {
-                    g.setColor(new Color(255, 255, 255, 26 + (int) (18 * Math.sin(phase * 1.3 + i))));
-                    g.drawString(i % 2 == 0 ? "♥" : "✦", 170 + i * 44 + (int) (Math.sin(phase + i) * 5), 14 + (i * 29) % 22);
-                }
-                g.setColor(new Color(0xF2, 0xA5, 0xB6, 40)); g.fillRect(0, 0, getWidth(), 1); g.setColor(new Color(0x2A, 0x26, 0x30)); g.fillRect(0, getHeight() - 1, getWidth(), 1);
+                g.setColor(LINE);
+                g.fillRect(0, getHeight() - 1, getWidth(), 1);
                 g.dispose();
             }
         };
         bar.setOpaque(false);
-        bar.setBorder(new EmptyBorder(6, 12, 6, 8));
-        bar.setPreferredSize(new Dimension(10, 42));
+        bar.setBorder(new EmptyBorder(8, 16, 8, 10));
+        bar.setPreferredSize(new Dimension(10, 46));
         JPanel left = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 6, 0));
         left.setOpaque(false);
-        UiArt.Avatar n = new UiArt.Avatar("avatar_neuro", 26, new Color(255, 255, 255, 190)), ev = new UiArt.Avatar("avatar_evil", 26, new Color(255, 255, 255, 190));
+        UiArt.Avatar n = new UiArt.Avatar("avatar_neuro", 28, NEURO), ev = new UiArt.Avatar("avatar_evil", 28, EVIL);
         if (n.present()) left.add(n);
         if (ev.present()) left.add(ev);
-        JLabel name = new JLabel("<html><span style='font-size:12pt'>" + t("Neuro 桌寵") + "</span> <span style='color:#F2A5B6'>♡</span> <span style='color:#A6A0AC;font-size:9.5pt'>" + t("設定") + "</span></html>");
-        name.setFont(cute(Font.BOLD, 13)); name.setForeground(Color.WHITE);
+        JLabel name = new JLabel("<html><span style='font-size:13pt'>" + t("Neuro 桌寵") + "</span> <span style='color:#9C9590;font-size:9.5pt'>" + t("設定") + "</span></html>");
+        name.setFont(cute(Font.BOLD, 17)); name.setForeground(TEXT);
         left.add(name);
         bar.add(left, BorderLayout.WEST);
         JButton close = flatButton("×", false);
         close.setPreferredSize(new Dimension(34, 28));
-        close.setFont(ui(Font.PLAIN, 17));
+        close.setFont(ui(Font.PLAIN, 17)); close.setForeground(MUTED);
         close.setToolTipText(t("關閉"));
         close.addActionListener(e -> d.dispose());
         JPanel right = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 0, 0));
@@ -328,11 +261,10 @@ final class NeuroSettings {
     /** The tiered headings of the sidebar, like the sections of the official site. */
     static String sideGroup(String name) {
         String n = name == null ? "" : name, l = n.toLowerCase(java.util.Locale.ROOT);
-        if (n.contains("語言") || l.contains("language")) return "L A N G U A G E";
-        if (n.contains("字幕") || l.contains("caption")) return "S T Y L E   &   V O I C E";
-        if (n.contains("小模型") || l.contains("llm") || l.contains("model")) return "M I N D";
-        if (n.contains("效能") || l.contains("perf") || l.contains("game")) return "L I F E";
-        if (n.contains("桌寵基本") || l.contains("desktop")) return "P E T";
+        if (n.contains("語言") || n.contains("字幕") || n.contains("講話") || n.contains("語音") || l.contains("lang") || l.contains("caption") || l.contains("speech") || l.contains("voice")) return "外觀與表達";
+        if (n.contains("小模型") || n.contains("個性") || l.contains("llm") || l.contains("model") || l.contains("persona")) return "大腦與個性";
+        if (n.contains("心情") || n.contains("提醒") || l.contains("mood") || l.contains("remind")) return "行為與生活";
+        if (n.contains("效能") || n.contains("桌寵基本") || l.contains("perf") || l.contains("game") || l.contains("desktop") || l.contains("basic")) return "桌寵與性能";
         return null;
     }
 
@@ -460,13 +392,14 @@ final class NeuroSettings {
         SideItem si = new SideItem(name);
         sideItems.add(si);
         String group = sideGroup(name);
-        if (group != null) {
+        if (group != null && !group.equals(lastSideGroup)) {
+            lastSideGroup = group;
             JLabel gh = new JLabel(group);
-            gh.setFont(ui(Font.BOLD, 9.5f));
-            gh.setForeground(new Color(0xC0, 0x8D, 0xA0));
-            gh.setBorder(new EmptyBorder(9, 39, 2, 0));
+            gh.setFont(ui(Font.BOLD, 10.5f));
+            gh.setForeground(MUTED);
+            gh.setBorder(new EmptyBorder(10, 12, 3, 0));
             gh.setAlignmentX(Component.LEFT_ALIGNMENT);
-            gh.setMaximumSize(new Dimension(Integer.MAX_VALUE, 20));
+            gh.setMaximumSize(new Dimension(Integer.MAX_VALUE, 22));
             side.add(gh);
         }
         side.add(si);
@@ -476,7 +409,7 @@ final class NeuroSettings {
         JPanel body = new JPanel();
         body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
         body.setOpaque(false);
-        body.setBorder(new EmptyBorder(22, 26, 22, 26));
+        body.setBorder(new EmptyBorder(34, 36, 46, 44));
         JPanel head = new JPanel(new BorderLayout(18, 0));
         head.setOpaque(false);
         head.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -485,40 +418,26 @@ final class NeuroSettings {
         words.setLayout(new BoxLayout(words, BoxLayout.Y_AXIS));
         words.add(Box.createVerticalGlue());
         JLabel t = new JLabel(t(title));
-        t.setFont(cute(Font.BOLD, 24)); t.setForeground(TEXT);
+        t.setFont(cute(Font.BOLD, 28)); t.setForeground(TEXT);
         words.add(t);
         if (subtitle != null) {
-            JLabel s = new JLabel("<html><div style='width:300px'>" + t(subtitle) + "</div></html>");
-            s.setFont(ui(Font.PLAIN, 12.5f)); s.setForeground(MUTED);
-            s.setBorder(new EmptyBorder(6, 0, 0, 0));
+            JLabel s = new JLabel("<html><div style='width:430px'>" + t(subtitle) + "</div></html>");
+            s.setFont(ui(Font.PLAIN, 13)); s.setForeground(MUTED);
+            s.setBorder(new EmptyBorder(8, 0, 0, 0));
             words.add(s);
         }
         words.add(Box.createVerticalGlue());
         head.add(words, BorderLayout.CENTER);
-        JComponent badge = new JComponent() {
-            @Override protected void paintComponent(Graphics g0) {
-                Graphics2D g = Light.smooth(g0);
-                int sz = Math.min(getWidth(), getHeight());
-                g.setPaint(new GradientPaint(0, 0, ROSE, sz, sz, ACCENT));
-                g.fillOval(0, 0, sz, sz);
-                g.setColor(new Color(255, 255, 255, 60)); g.fillOval((int) (sz * 0.14), (int) (sz * 0.10), (int) (sz * 0.45), (int) (sz * 0.3));
-                g.setColor(new Color(255, 255, 255, 235)); Light.paintHeart(g, sz / 2.0, sz / 2.0 + 1, sz * 0.2);
-                g.dispose();
-            }
-        };
-        badge.setPreferredSize(new Dimension(44, 44));
-        head.add(badge, BorderLayout.WEST);
         String heroName = HERO.get(name);
-        UiArt.Card hero = heroName == null ? null : new UiArt.Card(heroName, 132, 132);
+        UiArt.Card hero = heroName == null ? null : new UiArt.Card(heroName, 112, 112);
         if (hero != null && hero.present()) head.add(hero, BorderLayout.EAST);
-        head.setBorder(new EmptyBorder(0, 0, 8, 0));
+        head.setBorder(new EmptyBorder(0, 0, 22, 0));
         head.setMaximumSize(new Dimension(Integer.MAX_VALUE, head.getPreferredSize().height));
         body.add(head);
         JPanel holder = new TrackWidth() {
             @Override protected void paintComponent(Graphics g0) { super.paintComponent(g0); cuteBackdrop(g0, getWidth(), getHeight()); }
         };
         holder.setBackground(BG);
-        ambient.add(holder);
         holder.add(body, BorderLayout.NORTH);
         JScrollPane sp = Light.scroll(new JScrollPane(holder), BG);
         sp.getVerticalScrollBar().setUnitIncrement(18);
@@ -540,8 +459,8 @@ final class NeuroSettings {
         SideItem(String name) {
             this.name = name;
             setAlignmentX(Component.LEFT_ALIGNMENT);
-            setMaximumSize(new Dimension(Integer.MAX_VALUE, 30));
-            setPreferredSize(new Dimension(160, 30));
+            setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
+            setPreferredSize(new Dimension(160, 34));
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             addMouseListener(new MouseAdapter() {
                 @Override public void mouseClicked(MouseEvent e) { select(SideItem.this.name); }
@@ -555,15 +474,13 @@ final class NeuroSettings {
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             boolean sel = name.equals(currentPage);
             if (sel || hover) {
-                if (sel) g.setPaint(new GradientPaint(0, 0, ACCENT, getWidth(), 0, MAUVE));
-                else g.setColor(new Color(0xFF, 0xFF, 0xFF, 18));
-                g.fill(new RoundRectangle2D.Double(0, 2, getWidth(), getHeight() - 4, 16, 16));
+                g.setColor(sel ? SIDE_SEL : new Color(0xFA, 0xF5, 0xEF));
+                g.fill(new RoundRectangle2D.Double(0, 2, getWidth(), getHeight() - 4, 12, 12));
             }
-            paintSideIcon(g, sideIconKey(name), 22, getHeight() / 2.0, sel ? Color.WHITE : new Color(0xF2, 0xA5, 0xB6));
-            g.setFont(cute(sel ? Font.BOLD : Font.PLAIN, 13.5f));
-            g.setColor(sel ? Color.WHITE : SIDE_TEXT);
-            g.drawString(t(name), 40, getHeight() / 2 + g.getFontMetrics().getAscent() / 2 - 2);
-            if (sel) { g.setFont(ui(Font.PLAIN, 12)); g.setColor(new Color(255, 255, 255, 200)); g.drawString("♥", getWidth() - 24, getHeight() / 2 + 4); }
+            paintSideIcon(g, sideIconKey(name), 24, getHeight() / 2.0, sel ? ACCENT_DARK : new Color(0x8F, 0x87, 0x82));
+            g.setFont(ui(sel ? Font.BOLD : Font.PLAIN, 13.5f));
+            g.setColor(sel ? ACCENT_DARK : SIDE_TEXT);
+            g.drawString(t(name), 42, getHeight() / 2 + g.getFontMetrics().getAscent() / 2 - 3);
             g.dispose();
         }
     }
@@ -588,14 +505,14 @@ final class NeuroSettings {
         Card(JPanel page, String heading) {
             super(new GridBagLayout());
             setOpaque(false);
-            setBorder(new EmptyBorder(14, 18, 12, 18));
+            setBorder(new EmptyBorder(22, 24, 20, 24));
             setAlignmentX(Component.LEFT_ALIGNMENT);
             if (heading != null) {
-                JLabel h = new JLabel("<html><span style='color:#F2A5B6'>♥</span>&nbsp; " + t(heading) + "</html>");
-                h.setFont(cute(Font.BOLD, 12.5f));
+                JLabel h = new JLabel(t(heading));
+                h.setFont(ui(Font.BOLD, 14.5f));
                 h.setForeground(ACCENT_DARK);
                 h.setAlignmentX(Component.LEFT_ALIGNMENT);
-                h.setBorder(new EmptyBorder(14, 4, 6, 0));
+                h.setBorder(new EmptyBorder(24, 2, 8, 0));
                 page.add(title = h);
             }
             page.add(this);
@@ -604,12 +521,12 @@ final class NeuroSettings {
         @Override protected void paintComponent(Graphics g0) {
             Graphics2D g = (Graphics2D) g0.create();
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setColor(new Color(0, 0, 0, 110));
-            g.fill(new RoundRectangle2D.Double(0, 4, getWidth() - 1, getHeight() - 2, 20, 20));
-            g.setPaint(new GradientPaint(0, 0, new Color(0x1B, 0x18, 0x21), 0, getHeight(), new Color(0x15, 0x13, 0x1A)));
-            g.fill(new RoundRectangle2D.Double(0, 0, getWidth() - 1, getHeight() - 3, 20, 20));
+            g.setColor(new Color(193, 165, 140, 22));
+            g.fill(new RoundRectangle2D.Double(0, 2, getWidth() - 1, getHeight() - 2, 16, 16));
+            g.setColor(CARD);
+            g.fill(new RoundRectangle2D.Double(0, 0, getWidth() - 1, getHeight() - 3, 16, 16));
             g.setColor(LINE);
-            g.draw(new RoundRectangle2D.Double(0, 0, getWidth() - 1, getHeight() - 3, 20, 20));
+            g.draw(new RoundRectangle2D.Double(0, 0, getWidth() - 1, getHeight() - 3, 16, 16));
             g.dispose();
         }
 
@@ -617,7 +534,7 @@ final class NeuroSettings {
         <T extends JComponent> T add(String label, String note, T control) {
             if (row > 0) {
                 JPanel sep = new JPanel(null); sep.setBackground(LINE); sep.setPreferredSize(new Dimension(1, 1)); sep.setMinimumSize(new Dimension(1, 1));
-                GridBagConstraints s = gbc(0, row++); s.gridwidth = 2; s.fill = GridBagConstraints.HORIZONTAL; s.insets = new Insets(2, 0, 2, 0);
+                GridBagConstraints s = gbc(0, row++); s.gridwidth = 2; s.fill = GridBagConstraints.HORIZONTAL; s.insets = new Insets(0, 0, 0, 0);
                 super.add(sep, s);
             }
             JPanel left = new JPanel();
@@ -634,13 +551,13 @@ final class NeuroSettings {
                 n.setBorder(new EmptyBorder(2, 0, 0, 0));
                 left.add(n);
             }
-            GridBagConstraints a = gbc(0, row); a.weightx = 1; a.fill = GridBagConstraints.HORIZONTAL; a.insets = new Insets(8, 2, 8, 16);
+            GridBagConstraints a = gbc(0, row); a.weightx = 1; a.fill = GridBagConstraints.HORIZONTAL; a.insets = new Insets(12, 2, 12, 16);
             JPanel line = new JPanel(new GridBagLayout());                                       // every row divides its width by itself, a wide control elsewhere does not squeeze this text
             line.setOpaque(false);
             line.add(left, a);
             control.setMinimumSize(control.getPreferredSize());
             left.setMinimumSize(new Dimension(140, left.getPreferredSize().height));
-            GridBagConstraints b = gbc(1, row); b.anchor = GridBagConstraints.EAST; b.insets = new Insets(8, 0, 8, 2);
+            GridBagConstraints b = gbc(1, row); b.anchor = GridBagConstraints.EAST; b.insets = new Insets(12, 0, 12, 2);
             line.add(control, b);
             GridBagConstraints w = gbc(0, row++); w.gridwidth = 2; w.weightx = 1; w.fill = GridBagConstraints.HORIZONTAL;
             super.add(line, w);
@@ -738,7 +655,7 @@ final class NeuroSettings {
     JTextArea area(Card c, String key, String label, String note) {
         final JTextArea a = Light.area(new JTextArea(NeuroCfg.get(key).replace(",", "\n"), 4, 10));
         a.setFont(ui(Font.PLAIN, 12.5f));
-        JScrollPane sp = Light.scroll(new JScrollPane(a), SURF2);
+        JScrollPane sp = Light.scroll(new JScrollPane(a), Color.WHITE);
         sp.setBorder(BorderFactory.createLineBorder(LINE, 1, true));
         sp.setPreferredSize(new Dimension(260, 92));
         reg(key, () -> a.getText().trim().replaceAll("\\s*\\n\\s*", ","), () -> a.setText(NeuroCfg.DEFAULTS.get(key).replace(",", "\n")));
@@ -774,14 +691,12 @@ final class NeuroSettings {
             Graphics2D g = (Graphics2D) g0.create();
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             int w = 44, h = 24, y = (getHeight() - h) / 2;
-            if (on) g.setPaint(new GradientPaint(0, y, ACCENT, w, y + h, MAUVE));
-            else g.setColor(new Color(0x2A, 0x26, 0x30));
+            g.setColor(on ? ACCENT : new Color(0xE8, 0xDD, 0xD3));
             g.fillRoundRect(0, y, w, h, h, h);
-            g.setColor(new Color(0, 0, 0, 90));
-            g.fillOval(on ? w - h + 3 : 3, y + 5, h - 6, h - 6);
-            g.setColor(on ? new Color(0x1A, 0x10, 0x18) : new Color(0x8A, 0x84, 0x90));
-            g.fillOval(on ? w - h + 3 : 3, y + 3, h - 6, h - 6);
-            if (on) { g.setColor(new Color(255, 255, 255, 210)); g.setFont(ui(Font.BOLD, 10)); g.drawString("♥", w / 2 - 10, y + h / 2 + 4); }
+            g.setColor(new Color(120, 90, 70, 40));
+            g.fillOval((on ? w - h + 3 : 3), y + 4, h - 6, h - 6);
+            g.setColor(Color.WHITE);
+            g.fillOval((on ? w - h + 3 : 3), y + 2, h - 6, h - 6);
             g.dispose();
         }
     }
@@ -805,7 +720,7 @@ final class NeuroSettings {
             Graphics2D g = (Graphics2D) g0.create();
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            g.setColor(SURF2); g.fillRoundRect(0, 1, getWidth() - 1, getHeight() - 3, 10, 10);
+            g.setColor(Color.WHITE); g.fillRoundRect(0, 1, getWidth() - 1, getHeight() - 3, 10, 10);
             g.setColor(LINE); g.drawRoundRect(0, 1, getWidth() - 1, getHeight() - 3, 10, 10);
             g.setColor(color); g.fillRoundRect(5, 6, 22, getHeight() - 13, 6, 6);
             g.setColor(new Color(0, 0, 0, 50)); g.drawRoundRect(5, 6, 22, getHeight() - 13, 6, 6);
@@ -834,16 +749,14 @@ final class NeuroSettings {
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             int w = getWidth(), h = getHeight(), n = labels.length, cw = w / n;
-            g.setColor(new Color(0x1E, 0x1B, 0x24)); g.fillRoundRect(0, 0, w - 1, h - 1, h, h);
-            g.setColor(LINE); g.drawRoundRect(0, 0, w - 1, h - 1, h, h);
-            g.setColor(new Color(0, 0, 0, 90)); g.fillRoundRect(sel * cw + 2, 3, cw - 4, h - 4, h - 4, h - 4);
-            g.setPaint(new GradientPaint(sel * cw, 0, ACCENT, (sel + 1) * cw, 0, MAUVE));
-            g.fillRoundRect(sel * cw + 2, 2, cw - 4, h - 5, h - 4, h - 4);
-            g.setColor(new Color(255, 255, 255, 46)); g.drawRoundRect(sel * cw + 4, 3, cw - 8, h - 8, h - 6, h - 6);
+            g.setColor(SIDE); g.fillRoundRect(0, 0, w - 1, h - 1, 12, 12);
+            g.setColor(new Color(193, 165, 140, 30)); g.fillRoundRect(sel * cw + 2, 3, cw - 4, h - 4, 10, 10);
+            g.setColor(Color.WHITE); g.fillRoundRect(sel * cw + 2, 1, cw - 4, h - 4, 10, 10);
+            g.setColor(LINE); g.drawRoundRect(sel * cw + 2, 1, cw - 4, h - 4, 10, 10);
             g.setFont(ui(Font.BOLD, 13));
             for (int i = 0; i < n; i++) {
                 int tw = g.getFontMetrics().stringWidth(labels[i]);
-                g.setColor(i == sel ? Color.WHITE : TEXT);
+                g.setColor(i == sel ? ACCENT_DARK : TEXT);
                 g.drawString(labels[i], i * cw + (cw - tw) / 2, h / 2 + g.getFontMetrics().getAscent() / 2 - 2);
             }
             g.dispose();
@@ -865,13 +778,12 @@ final class NeuroSettings {
                 Graphics2D g = (Graphics2D) g0.create();
                 g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 if (primary) {
-                    g.setColor(new Color(0, 0, 0, 110)); g.fillRoundRect(1, 3, getWidth() - 2, getHeight() - 2, 16, 16);
-                    if (!isEnabled()) g.setColor(new Color(0x3A, 0x33, 0x3D));
-                    else g.setPaint(hover ? new GradientPaint(0, 0, ROSE, getWidth(), 0, ACCENT) : new GradientPaint(0, 0, ACCENT, getWidth(), getHeight(), MAUVE));
-                    g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 3, 16, 16);
+                    if (hover && isEnabled()) { g.setColor(new Color(217, 119, 87, 40)); g.fillRoundRect(0, 2, getWidth() - 1, getHeight() - 2, 12, 12); }
+                    g.setColor(!isEnabled() ? new Color(0xE0, 0xD5, 0xCB) : hover ? ACCENT_DARK : ACCENT);
+                    g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 3, 12, 12);
                 } else {
-                    g.setColor(hover ? new Color(0x2A, 0x26, 0x30) : new Color(0x1E, 0x1B, 0x24)); g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 3, 16, 16);
-                    g.setColor(hover ? ACCENT : LINE); g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 3, 16, 16);
+                    g.setColor(hover ? new Color(0xFA, 0xF4, 0xEE) : CARD); g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 3, 12, 12);
+                    g.setColor(hover ? new Color(0xD9, 0xC8, 0xB9) : LINE); g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 3, 12, 12);
                 }
                 g.dispose();
                 super.paintComponent(g0);
@@ -887,7 +799,7 @@ final class NeuroSettings {
 
     final class Preview extends JComponent {
         BufferedImage mascot;
-        boolean dark = true;
+        boolean dark = false;
         Preview() {
             setPreferredSize(new Dimension(10, 210));
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
@@ -902,8 +814,8 @@ final class NeuroSettings {
             int w = getWidth(), h = getHeight();
             java.awt.Shape seen = g.getClip();
             g.clip(new RoundRectangle2D.Double(0, 0, w, h, 16, 16));
-            g.setPaint(dark ? new GradientPaint(0, 0, new Color(0x2B, 0x31, 0x45), w, h, new Color(0x16, 0x1A, 0x26))
-                            : new GradientPaint(0, 0, new Color(0xE9, 0xEE, 0xF5), w, h, new Color(0xC9, 0xD3, 0xE2)));
+            g.setPaint(dark ? new GradientPaint(0, 0, new Color(0x3A, 0x34, 0x30), w, h, new Color(0x23, 0x1F, 0x1C))
+                            : new GradientPaint(0, 0, new Color(0xF6, 0xF0, 0xE7), w, h, new Color(0xE9, 0xDF, 0xD0)));
             g.fillRect(0, 0, w, h);
             g.setClip(seen);
             try {
@@ -1212,7 +1124,7 @@ final class NeuroSettings {
         a.setFont(ui(Font.PLAIN, 12.5f));
         a.setLineWrap(true);
         a.setCaretPosition(0);
-        JScrollPane sp = Light.scroll(new JScrollPane(a), SURF2);
+        JScrollPane sp = Light.scroll(new JScrollPane(a), Color.WHITE);
         sp.setBorder(BorderFactory.createLineBorder(LINE, 1, true));
         sp.setPreferredSize(new Dimension(100, rows * 19 + 14));
         reg(key, () -> Persona.stored(key, a.getText()), () -> { a.setText(Persona.standard(key)); a.setCaretPosition(0); });

@@ -42,11 +42,11 @@ import javax.swing.text.JTextComponent;
 final class Light {
     private Light() {}
 
-    static final Color EDGE = new Color(0x2A, 0x26, 0x30), PICK = new Color(0x4A, 0x2C, 0x38), GROOVE = new Color(0x24, 0x1F, 0x28);
+    static final Color EDGE = new Color(0xE8, 0xDD, 0xD3), PICK = new Color(0xF5, 0xE6, 0xD3), GROOVE = new Color(0xEF, 0xE7, 0xDE);
 
     private static void colours(JTextComponent f) {
         f.setOpaque(true);
-        f.setBackground(NeuroSettings.SURF2);
+        f.setBackground(Color.WHITE);
         f.setForeground(NeuroSettings.TEXT);
         f.setCaretColor(NeuroSettings.ACCENT_DARK);
         f.setSelectionColor(PICK);
@@ -77,11 +77,11 @@ final class Light {
             @Override protected Component createPreviousButton() { JButton b = new Arrow(false, true, 22, 14); installPreviousButtonListeners(b); return b; }
         });
         s.setOpaque(true);
-        s.setBackground(NeuroSettings.SURF2);
+        s.setBackground(Color.WHITE);
         s.setBorder(edge(1, 0, 1, 1));
         JComponent ed = s.getEditor();
         ed.setOpaque(true);
-        ed.setBackground(NeuroSettings.SURF2);
+        ed.setBackground(Color.WHITE);
         if (ed instanceof JSpinner.DefaultEditor) {
             JFormattedTextField f = ((JSpinner.DefaultEditor) ed).getTextField();
             f.setUI(new BasicFormattedTextFieldUI());
@@ -95,18 +95,18 @@ final class Light {
     static <E> JComboBox<E> combo(JComboBox<E> b) {
         b.setUI(new BasicComboBoxUI() {
             @Override protected JButton createArrowButton() { return new Arrow(false, false, 26, 26); }
-            @Override public void paintCurrentValueBackground(Graphics g, Rectangle r, boolean focus) { g.setColor(NeuroSettings.SURF2); g.fillRect(r.x, r.y, r.width, r.height); }
+            @Override public void paintCurrentValueBackground(Graphics g, Rectangle r, boolean focus) { g.setColor(Color.WHITE); g.fillRect(r.x, r.y, r.width, r.height); }
             @Override public void paintCurrentValue(Graphics g, Rectangle r, boolean focus) { super.paintCurrentValue(g, r, false); }
             @Override protected ComboPopup createPopup() {
                 BasicComboPopup p = new BasicComboPopup(comboBox) {
-                    @Override protected JScrollPane createScroller() { return scroll(super.createScroller(), NeuroSettings.SURF); }
+                    @Override protected JScrollPane createScroller() { return scroll(super.createScroller(), Color.WHITE); }
                 };
                 p.setBorder(BorderFactory.createLineBorder(EDGE, 1));
                 return p;
             }
         });
         b.setOpaque(true);
-        b.setBackground(NeuroSettings.SURF2);
+        b.setBackground(Color.WHITE);
         b.setForeground(NeuroSettings.TEXT);
         b.setBorder(edge(0, 0, 0, 0));
         b.setRenderer(new DefaultListCellRenderer() {
@@ -114,7 +114,7 @@ final class Light {
                 JLabel l = (JLabel) super.getListCellRendererComponent(list, v, i, sel, false);
                 l.setOpaque(true);
                 l.setBorder(new EmptyBorder(4, 8, 4, 8));
-                l.setBackground(sel && i >= 0 ? PICK : NeuroSettings.SURF);
+                l.setBackground(sel && i >= 0 ? PICK : Color.WHITE);
                 l.setForeground(NeuroSettings.TEXT);
                 return l;
             }
@@ -136,7 +136,7 @@ final class Light {
             @Override public void paintTrack(Graphics g0) {
                 Graphics2D g = smooth(g0);
                 int y = trackRect.y + trackRect.height / 2 - 3;
-                g.setPaint(new GradientPaint(trackRect.x, 0, GROOVE, trackRect.x + trackRect.width, 0, new Color(0x3A, 0x2E, 0x3A)));
+                g.setPaint(new GradientPaint(trackRect.x, 0, GROOVE, trackRect.x + trackRect.width, 0, new Color(0xF3, 0xEC, 0xE4)));
                 g.fillRoundRect(trackRect.x, y, trackRect.width, 6, 6, 6);
                 g.setPaint(new GradientPaint(trackRect.x, 0, NeuroSettings.ACCENT, trackRect.x + trackRect.width, 0, NeuroSettings.MAUVE));
                 g.fillRoundRect(trackRect.x, y, Math.max(6, thumbRect.x + thumbRect.width / 2 - trackRect.x), 6, 6, 6);
@@ -144,15 +144,14 @@ final class Light {
             }
             @Override public void paintThumb(Graphics g0) {
                 Graphics2D g = smooth(g0);
-                g.setColor(new Color(0, 0, 0, 90));
+                g.setColor(new Color(120, 90, 70, 40));
                 g.fillOval(thumbRect.x, thumbRect.y + 2, 16, 14);
-                g.setPaint(new GradientPaint(thumbRect.x, thumbRect.y, new Color(0x1E, 0x1B, 0x24), thumbRect.x + 15, thumbRect.y + 15, new Color(0x2A, 0x26, 0x30)));
+                g.setPaint(new GradientPaint(thumbRect.x, thumbRect.y, Color.WHITE, thumbRect.x + 15, thumbRect.y + 15, new Color(0xFA, 0xF4, 0xEE)));
                 g.fillOval(thumbRect.x + 1, thumbRect.y + 1, 14, 14);
                 g.setPaint(new GradientPaint(thumbRect.x, thumbRect.y, NeuroSettings.ACCENT, thumbRect.x + 15, thumbRect.y + 15, NeuroSettings.MAUVE));
                 g.setStroke(new BasicStroke(2f));
                 g.drawOval(thumbRect.x + 1, thumbRect.y + 1, 14, 14);
                 g.setColor(NeuroSettings.ACCENT);
-                paintHeart(g, thumbRect.x + 8, thumbRect.y + 8.5, 3.2);
                 g.dispose();
             }
         });
@@ -202,7 +201,7 @@ final class Light {
         @Override public void updateUI() { setUI(new BasicButtonUI()); }
         @Override protected void paintComponent(Graphics g0) {
             Graphics2D g = smooth(g0);
-            g.setColor(getModel().isPressed() ? PICK : getModel().isRollover() ? new Color(0x2A, 0x26, 0x30) : new Color(0x1E, 0x1B, 0x24));
+            g.setColor(getModel().isPressed() ? PICK : getModel().isRollover() ? new Color(0xFA, 0xF4, 0xEE) : Color.WHITE);
             g.fillRect(0, 0, getWidth(), getHeight());
             if (rim) {
                 g.setColor(EDGE);
@@ -247,10 +246,9 @@ final class Light {
             Graphics2D g = smooth(g0);
             boolean dark = bg.getRed() + bg.getGreen() + bg.getBlue() < 380;
             int x = r.x + 1, w = Math.max(6, r.width - 2), y = r.y + 2, h = Math.max(8, r.height - 4);
-            if (dark) g.setPaint(new GradientPaint(0, y, isDragging ? NeuroSettings.ACCENT : new Color(0xC9, 0x86, 0x9A), 0, y + h, isDragging ? NeuroSettings.MAUVE : new Color(0x5A, 0x2D, 0x42)));
-            else g.setPaint(new GradientPaint(0, y, isDragging ? NeuroSettings.ACCENT : isThumbRollover() ? new Color(0xFF, 0x9F, 0xD0) : new Color(0xFF, 0xC2, 0xE1), 0, y + h, isDragging ? NeuroSettings.ACCENT_DARK : isThumbRollover() ? new Color(0xF2, 0x62, 0xAA) : new Color(0xF7, 0x8F, 0xC6)));
+            if (dark) g.setPaint(new GradientPaint(0, y, isDragging ? NeuroSettings.ACCENT_DARK : new Color(0xD9, 0xCB, 0xBF), 0, y + h, isDragging ? NeuroSettings.ACCENT_DARK : new Color(0xD9, 0xCB, 0xBF)));
+            else g.setColor(isDragging ? NeuroSettings.ACCENT_DARK : isThumbRollover() ? new Color(0xC9, 0xB5, 0xA2) : new Color(0xD9, 0xCB, 0xBF));
             g.fillRoundRect(x, y, w, h, w, w);
-            if (h >= 30 && w >= 7) { g.setColor(new Color(255, 255, 255, dark ? 150 : 215)); paintHeart(g, r.x + r.width / 2.0, y + Math.min(14, h / 2.0), w * 0.34); }
             g.dispose();
         }
     }
