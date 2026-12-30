@@ -47,7 +47,7 @@ public final class UiArt {
                 out = new BufferedImage(96, 96, BufferedImage.TYPE_INT_ARGB);
                 Graphics2D g = out.createGraphics();
                 quality(g);
-                g.setColor(new Color(0xF3, 0xE9, 0xF7));
+                g.setColor(new Color(0x22, 0x18, 0x1E));
                 g.fillRect(0, 0, 96, 96);
                 g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
                 g.drawImage(sp, 6, 10, 90, 94, cx - side / 2, y0, cx + side / 2, y0 + side, null);
@@ -113,9 +113,11 @@ public final class UiArt {
             double s = Math.max((double) w / im.getWidth(), (double) h / im.getHeight());
             int dw = (int) Math.round(im.getWidth() * s), dh = (int) Math.round(im.getHeight() * s);
             g.drawImage(im, 4 + (w - dw) / 2, 2 + (h - dh) / 2, dw, dh, null);
+            g.setColor(new Color(0x0E, 0x0C, 0x10, 74));               // a soft dark scrim so the bright art sits in the night theme
+            g.fill(r);
             g.setClip(seen);
-            g.setColor(Color.WHITE);
-            g.setStroke(new java.awt.BasicStroke(3f));
+            g.setColor(NeuroSettings.ACCENT);
+            g.setStroke(new java.awt.BasicStroke(2.4f));
             g.draw(r);
             g.dispose();
         }
@@ -126,21 +128,21 @@ public final class UiArt {
         final BufferedImage n, e;
         public Twins(int w) {
             n = get("avatar_neuro"); e = get("avatar_evil");
-            setPreferredSize(new Dimension(w, 108));
-            setMaximumSize(new Dimension(w, 108));
+            setPreferredSize(new Dimension(w, 84));
+            setMaximumSize(new Dimension(w, 84));
             setOpaque(false);
         }
         @Override protected void paintComponent(Graphics g0) {
             if (n == null && e == null) return;
             Graphics2D g = (Graphics2D) g0.create(); quality(g);
-            int w = getWidth(), y = 6, s = 72, gap = 6, total = n != null && e != null ? s * 2 + gap : s, x = (w - total) / 2;
+            int w = getWidth(), y = 4, s = 58, gap = 8, total = n != null && e != null ? s * 2 + gap : s, x = (w - total) / 2;
             g.setColor(new Color(0xFF, 0xFF, 0xFF, 26));
-            g.fill(new RoundRectangle2D.Double(x - 10, y - 4, total + 20, s + 34, 20, 20));
+            g.fill(new RoundRectangle2D.Double(x - 12, y - 4, total + 24, s + 30, 18, 18));
             drawFace(g, n, x, y, s, new Color(0xFF, 0x7A, 0xBC));
             if (e != null) drawFace(g, e, x + (n != null ? s + gap : 0), y, s, new Color(0xE2, 0x3A, 0x5C));
             g.setColor(new Color(255, 255, 255, 220)); g.setFont(new java.awt.Font(Font.DIALOG, Font.BOLD, 14));
             String cap = "♥"; int cw = g.getFontMetrics().stringWidth(cap);
-            g.drawString(cap, (w - cw) / 2, y + s + 22);
+            g.drawString(cap, (w - cw) / 2, y + s + 20);
             g.setColor(new Color(255, 175, 216, 150)); g.setFont(new java.awt.Font(Font.DIALOG, Font.PLAIN, 10));
             for (int i = 0; i < 5; i++) { int sx = 10 + i * 32 + (i % 2) * 9, sy = 14 + (i * 37) % 78; g.drawString(i % 2 == 0 ? "✦" : "♥", sx, sy); }
             g.dispose();
