@@ -52,6 +52,26 @@ public final class Http {
         return b.append('"').toString();
     }
 
+    /** First complete JSON object in a text: code fences, prose, braces inside strings and escapes are all handled. */
+    public static String object(String text) {
+        if (text == null) return null;
+        for (int start = text.indexOf('{'); start >= 0; start = text.indexOf('{', start + 1)) {
+            int depth = 0;
+            boolean inStr = false, esc = false;
+            for (int i = start; i < text.length(); i++) {
+                char ch = text.charAt(i);
+                if (inStr) {
+                    if (esc) esc = false;
+                    else if (ch == '\\') esc = true;
+                    else if (ch == '"') inStr = false;
+                } else if (ch == '"') inStr = true;
+                else if (ch == '{') depth++;
+                else if (ch == '}') { depth--; if (depth == 0) return text.substring(start, i + 1); }
+            }
+        }
+        return null;
+    }
+
     /** Value of the first "key": "string" in a JSON text (handles escapes), or null. */
     public static String str(String json, String key) {
         if (json == null) return null;

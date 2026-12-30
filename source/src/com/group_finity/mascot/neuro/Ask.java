@@ -210,8 +210,10 @@ final class Ask {
         q.append("主人說：").append(zhOnly(text));
         String raw = Online.chat(sys.toString(), new ArrayList<String[]>(), q.toString(), 0.7, 160, true, 25000);
         if (raw == null) return null;
-        String a = tidyBoth(Http.str(raw, "neuro"), "Neuron"), b = tidyBoth(Http.str(raw, "evil"), "Eviling");
-        if (a == null || b == null || alike(a, b)) return null;
+        String obj = Http.object(raw);                                             // fences / prose around the JSON are fine
+        if (obj == null) { Online.parseFailed(); return null; }
+        String a = tidyBoth(Http.str(obj, "neuro"), "Neuron"), b = tidyBoth(Http.str(obj, "evil"), "Eviling");
+        if (a == null || b == null || alike(a, b)) { Online.parseFailed(); return null; }
         return evilFirst ? new String[]{b, a} : new String[]{a, b};
     }
     private static String tidyBoth(String s, String set) {

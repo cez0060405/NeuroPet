@@ -183,32 +183,118 @@ final class Online {
 
     // ------------------------------------------------------------ asking
 
-    private static final class Resp { int code; String text; }
+    private static final class Resp { int code; String text; String retryAfter; }
+
+    // ------------------------------------------------------------ reliability + telemetry
+
+    private static final ThreadLocal<int[]> TRY = ThreadLocal.withInitial(() -> new int[]{0, 0});   // {retries, last HTTP code}
+    private static final java.util.concurrent.atomic.AtomicLong reqs = new java.util.concurrent.atomic.AtomicLong(),
+            fails = new java.util.concurrent.atomic.AtomicLong(), retried = new java.util.concurrent.atomic.AtomicLong(),
+            parseFails = new java.util.concurrent.atomic.AtomicLong(), truncated = new java.util.concurrent.atomic.AtomicLong();
+    private static final Object LOG_LOCK = new Object();
+
+    static void parseFailed() { parseFails.incrementAndGet(); }
+    static void truncatedOnce() { truncated.incrementAndGet(); }
+    static String stats() {
+        return "requests=" + reqs.get() + " failures=" + fails.get() + " retries=" + retried.get()
+                + " jsonParseFails=" + parseFails.get() + " truncations=" + truncated.get();
+    }
+
+    private static boolean retryable(int code) { return code == 429 || code == 500 || code == 502 || code == 503 || code == 504; }
+    private static long jitter() { return (long) (Math.random() * 250); }
+    private static long retryAfter(Resp r) {
+        if (r.retryAfter == null) return -1;
+        try { long sec = Long.parseLong(r.retryAfter.trim()); return Math.max(0, Math.min(5000, sec * 1000)); }
+        catch (NumberFormatException e) { return -1; }
+    }
+    private static void pause(long ms) {
+        try { Thread.sleep(ms); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+    }
+
+    /** Appends one privacy-free line per request: kind, model, ms, HTTP code, retries, tokens when the service reports them. */
+    private static void usage(To t, boolean json, long ms, Resp r) {
+        reqs.incrementAndGet();
+        if (r.code >= 400) fails.incrementAndGet();
+        int pin = number(r.text, "prompt_tokens", "input_tokens"), pout = number(r.text, "completion_tokens", "output_tokens");
+        String line = String.format(java.util.Locale.ROOT, "%1$tF %1$tT	%2$s	%3$s	%4$dms	HTTP %5$d	retries=%6$d	in=%7$s	out=%8$s%n",
+                new java.util.Date(), json ? "json" : "chat", t.model, ms, r.code, TRY.get()[0],
+                pin >= 0 ? String.valueOf(pin) : "?", pout >= 0 ? String.valueOf(pout) : "?");
+        synchronized (LOG_LOCK) {
+            try {
+                java.nio.file.Path p = java.nio.file.Paths.get("conf", "api_usage.log");
+                if (p.getParent() != null) java.nio.file.Files.createDirectories(p.getParent());
+                java.nio.file.Files.write(p, line.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                        java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+            } catch (Throwable ignored) { }
+        }
+    }
+    private static int number(String body, String... keys) {
+        if (body == null) return -1;
+        for (String k : keys) {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"" + k + "\"\\s*:\\s*(\\d+)").matcher(body);
+            if (m.find()) try { return Integer.parseInt(m.group(1)); } catch (NumberFormatException ignored) { }
+        }
+        return -1;
+    }
     private static Resp send(To t, String path, String json, int limit) throws IOException {
         IOException first = null;
-        for (boolean windows : new boolean[]{true, false}) {
-            java.net.HttpURLConnection c = Net.open(t.url + path, windows);
-            try {
-                c.setInstanceFollowRedirects(false);                   // the key goes nowhere else
-                c.setConnectTimeout(8000); c.setReadTimeout(limit);
-                if (t.key != null) { if (t.claude) c.setRequestProperty("x-api-key", t.key); else c.setRequestProperty("Authorization", "Bearer " + t.key); }
-                if (t.claude) c.setRequestProperty("anthropic-version", "2026-10-21");
-                if (json != null) {
-                    c.setRequestMethod("POST"); c.setDoOutput(true);
-                    c.setRequestProperty("Content-Type", "application/json");
-                    c.getOutputStream().write(json.getBytes(StandardCharsets.UTF_8));
-                }
-                Resp r = new Resp();
-                r.code = c.getResponseCode();
-                InputStream in = r.code < 400 ? c.getInputStream() : c.getErrorStream();
-                ByteArrayOutputStream b = new ByteArrayOutputStream();
-                if (in != null) { byte[] p = new byte[8192]; for (int n; (n = in.read(p)) > 0 && b.size() < 8000000; ) b.write(p, 0, n); }
-                r.text = new String(b.toByteArray(), StandardCharsets.UTF_8);
-                return r;
-            } catch (javax.net.ssl.SSLException e) { if (first == null) first = e; }      // the other list of certificates may know it
-            finally { c.disconnect(); }
+        long deadline = System.currentTimeMillis() + limit + 20000L;
+        int attempt = 0;
+        TRY.get()[0] = 0; TRY.get()[1] = 0;
+        for (; ; ) {
+            IOException err = null;
+            boolean again = false;
+            for (boolean windows : new boolean[]{true, false}) {
+                java.net.HttpURLConnection c = Net.open(t.url + path, windows);
+                try {
+                    c.setInstanceFollowRedirects(false);                   // the key goes nowhere else
+                    c.setConnectTimeout(8000); c.setReadTimeout(limit);
+                    if (t.key != null) { if (t.claude) c.setRequestProperty("x-api-key", t.key); else c.setRequestProperty("Authorization", "Bearer " + t.key); }
+                    if (t.claude) c.setRequestProperty("anthropic-version", "2026-10-21");
+                    if (json != null) {
+                        c.setRequestMethod("POST"); c.setDoOutput(true);
+                        c.setRequestProperty("Content-Type", "application/json");
+                        c.getOutputStream().write(json.getBytes(StandardCharsets.UTF_8));
+                    }
+                    Resp r = new Resp();
+                    r.code = c.getResponseCode();
+                    r.retryAfter = c.getHeaderField("Retry-After");
+                    TRY.get()[1] = r.code;
+                    InputStream in = r.code < 400 ? c.getInputStream() : c.getErrorStream();
+                    ByteArrayOutputStream b = new ByteArrayOutputStream();
+                    if (in != null) { byte[] p = new byte[8192]; for (int n; (n = in.read(p)) > 0 && b.size() < 8000000; ) b.write(p, 0, n); }
+                    r.text = new String(b.toByteArray(), StandardCharsets.UTF_8);
+                    if (retryable(r.code) && attempt < 2) {
+                        long wait = retryAfter(r);
+                        if (wait < 0) wait = 350L * (1L << attempt) + jitter();
+                        if (System.currentTimeMillis() + wait < deadline) {
+                            TRY.get()[0]++;
+                            retried.incrementAndGet();
+                            log.info("online model: HTTP " + r.code + ", retry " + TRY.get()[0] + " in " + wait + "ms");
+                            pause(wait);
+                            again = true;
+                            break;                                          // next attempt
+                        }
+                    }
+                    return r;
+                } catch (javax.net.ssl.SSLException e) { if (first == null) first = e; err = e; }      // the other list of certificates may know it
+                catch (IOException e) { err = e; }
+                finally { c.disconnect(); }
+            }
+            if (again) { attempt++; continue; }
+            if (err == null) { attempt++; continue; }
+            String m = err.getMessage() == null ? "" : err.getMessage().toLowerCase(Locale.ROOT);
+            boolean safeToRetry = (err instanceof java.net.SocketTimeoutException && m.contains("connect"))
+                    || err instanceof java.net.ConnectException;                       // request never reached the service
+            if (safeToRetry && attempt < 1 && System.currentTimeMillis() + 300 < deadline) {
+                TRY.get()[0]++;
+                retried.incrementAndGet();
+                pause(300L + jitter());
+                attempt++;
+                continue;
+            }
+            throw err;
         }
-        throw first;
     }
 
     /** What a model does not take: found out once, then left away. {temperature, max_tokens by its old name, the extra, JSON mode} */
@@ -233,7 +319,9 @@ final class Online {
         String id = t.id();
         boolean room = thinkers.contains(id);
         for (int i = 0; ; ) {
+            long asked = System.currentTimeMillis();
             Resp r = send(t, t.claude ? "/messages" : "/chat/completions", body.json(room ? maxTokens + ROOM : maxTokens, fit), readMs);
+            usage(t, json, System.currentTimeMillis() - asked, r);
             if (r.code == 200) {
                 String a = answer(t, r.text);
                 if (a.isEmpty() && !room) { room = true; thinkers.add(id); continue; }      // it thought instead of answering: room for both
@@ -324,22 +412,43 @@ final class Online {
         s = s.trim();
         boolean cut = t.claude ? "max_tokens".equals(m.get("stop_reason"))
             : !Json.list(m.get("choices")).isEmpty() && "length".equals(Json.map(Json.list(m.get("choices")).get(0)).get("finish_reason"));
+        if (cut) truncatedOnce();
         return cut ? Ollama.shorten(s, s.length()) : s;      // cut in the middle of a sentence: say only the whole sentences, as the small model does
     }
 
-    /** The models of this service that can chat. */
-    static List<String> models(To t) throws IOException {
-        To any = new To("other", t.url, "x", t.key);
-        String no = missing(any);
-        if (no != null) throw new Refused(no, true);
-        Resp r = send(any, "/models" + (any.claude ? "?limit=100" : host(t.url).endsWith("siliconflow.cn") ? "?sub_type=chat" : ""), null, 15000);
-        if (r.code != 200) throw refused(r.code, r.text);
-        TreeSet<String> s = new TreeSet<String>();
-        for (Object o : Json.list(Json.map(Json.read(r.text)).get("data"))) {
-            Object id = Json.map(o).get("id");
-            if (id instanceof String && !((String) id).toLowerCase(Locale.ROOT).matches(".*(embed|whisper|tts|audio|realtime|transcri|image|dall-e|moderation|rerank|sora|video|imagen|veo|speech|ocr|guard|aqa).*")) s.add(((String) id).replaceFirst("^models/", ""));
+    /** The models of this service that can chat (10 minute cache, concurrent calls share one fetch, last good list kept on failure). */
+    private static final Map<String, Object[]> MODEL_CACHE = new java.util.concurrent.ConcurrentHashMap<String, Object[]>();
+    private static final Map<String, Object> MODEL_LOCKS = new java.util.concurrent.ConcurrentHashMap<String, Object>();
+
+    static List<String> models(To t) throws IOException { return models(t, false); }
+
+    @SuppressWarnings("unchecked")
+    static List<String> models(To t, boolean refresh) throws IOException {
+        String ck = t.url + "|" + (t.key == null ? "" : Integer.toHexString(t.key.hashCode()));
+        Object lock = MODEL_LOCKS.get(ck);
+        if (lock == null) { Object fresh = new Object(); Object had = ((java.util.concurrent.ConcurrentHashMap<String, Object>) MODEL_LOCKS).putIfAbsent(ck, fresh); lock = had == null ? fresh : had; }
+        synchronized (lock) {
+            Object[] hit = MODEL_CACHE.get(ck);
+            if (!refresh && hit != null && System.currentTimeMillis() - (Long) hit[0] < 600000L) return new ArrayList<String>((List<String>) hit[1]);
+            try {
+                To any = new To("other", t.url, "x", t.key);
+                String no = missing(any);
+                if (no != null) throw new Refused(no, true);
+                Resp r = send(any, "/models" + (any.claude ? "?limit=100" : host(t.url).endsWith("siliconflow.cn") ? "?sub_type=chat" : ""), null, 15000);
+                if (r.code != 200) throw refused(r.code, r.text);
+                TreeSet<String> s = new TreeSet<String>();
+                for (Object o : Json.list(Json.map(Json.read(r.text)).get("data"))) {
+                    Object id = Json.map(o).get("id");
+                    if (id instanceof String && !((String) id).toLowerCase(Locale.ROOT).matches(".*(embed|whisper|tts|audio|realtime|transcri|image|dall-e|moderation|rerank|sora|video|imagen|veo|speech|ocr|guard|aqa).*")) s.add(((String) id).replaceFirst("^models/", ""));
+                }
+                List<String> out = new ArrayList<String>(s);
+                MODEL_CACHE.put(ck, new Object[]{System.currentTimeMillis(), out});
+                return out;
+            } catch (IOException e) {
+                if (hit != null) return new ArrayList<String>((List<String>) hit[1]);   // keep the last good list
+                throw e;
+            }
         }
-        return new ArrayList<String>(s);
     }
 
     /** The same as Ollama.chat: null on any problem. */

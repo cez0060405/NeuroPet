@@ -973,7 +973,7 @@ final class NeuroSettings {
             th.setDaemon(true); th.start();
         };
         list.addActionListener(e -> work.accept(x -> {
-            List<String> l = Online.models(x);
+            List<String> l = Online.models(x, true);
             SwingUtilities.invokeLater(() -> {
                 Object cur = m.getEditor().getItem();
                 m.setModel(new javax.swing.DefaultComboBoxModel<String>(l.toArray(new String[0])));
