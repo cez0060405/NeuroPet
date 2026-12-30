@@ -116,7 +116,7 @@ public final class TalkBox {
             }
         };
         header.setOpaque(false);
-        header.setBorder(new EmptyBorder(12, 14, 12, 10));
+        header.setBorder(new EmptyBorder(14, 16, 14, 12));
         header.add(avatar, BorderLayout.WEST); header.add(words, BorderLayout.CENTER);
         JButton xclose = NeuroSettings.flatButton("×", false);
         xclose.setPreferredSize(new Dimension(34, 30));
@@ -149,7 +149,7 @@ public final class TalkBox {
         logScroll.setBorder(BorderFactory.createLineBorder(NeuroSettings.LINE, 1, true));
         logScroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         logScroll.getVerticalScrollBar().setUnitIncrement(16);
-        logScroll.setPreferredSize(new Dimension(470, 230));
+        logScroll.setPreferredSize(new Dimension(482, 264));
         note("選好要跟誰說，然後打字。例如：我要工作了別吵、去跟 Evil 玩、你們兩個聊聊天。");
         note("也可以叫牠們提醒你或記住你的事：30 分鐘後叫我收衣服、明天早上七點叫我起床、叫我小明、我喜歡拉麵。");
 
@@ -293,7 +293,7 @@ public final class TalkBox {
         Msg(String set, String line) {
             super(new BorderLayout(8, 0));
             setOpaque(false);
-            setBorder(new EmptyBorder(3, 0, 3, 0));
+            setBorder(new EmptyBorder(5, 0, 5, 0));
             final boolean mine = set == null;
             final String whoSet = mine ? "" : Brain.base(set);
             final Color ink = "Eviling".equals(whoSet) ? NeuroSettings.EVIL : "Tuteling".equals(whoSet) ? NeuroSettings.MINT : NeuroSettings.NEURO;

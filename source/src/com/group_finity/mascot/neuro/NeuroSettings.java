@@ -495,6 +495,45 @@ final class NeuroSettings {
         public boolean getScrollableTracksViewportHeight() { return false; }
     }
 
+    /** A row of little status cards, for pages whose first job is showing how things are right now. */
+    static final class Tiles extends JPanel {
+        Tiles() {
+            super(new java.awt.GridLayout(1, 0, 12, 0));
+            setOpaque(false);
+            setAlignmentX(Component.LEFT_ALIGNMENT);
+            setPreferredSize(new Dimension(10, 82));
+            setMaximumSize(new Dimension(Integer.MAX_VALUE, 82));
+        }
+        Tiles add(String label, String value, Color dot) { add(new Stat(label, value, dot)); return this; }
+    }
+
+    static final class Stat extends JComponent {
+        final String label, value;
+        final Color dot;
+        Stat(String label, String value, Color dot) { this.label = label; this.value = value == null ? "" : value; this.dot = dot; setToolTipText(this.value); }
+        @Override protected void paintComponent(Graphics g0) {
+            Graphics2D g = Light.smooth(g0);
+            int w = getWidth(), h = getHeight();
+            g.setColor(new Color(193, 165, 140, 20));
+            g.fill(new RoundRectangle2D.Double(0, 2, w - 1, h - 2, 14, 14));
+            g.setColor(CARD);
+            g.fill(new RoundRectangle2D.Double(0, 0, w - 1, h - 3, 14, 14));
+            g.setColor(LINE);
+            g.draw(new RoundRectangle2D.Double(0, 0, w - 1, h - 3, 14, 14));
+            g.setColor(dot);
+            g.fillOval(18, 20, 7, 7);
+            g.setFont(ui(Font.PLAIN, 11.5f));
+            g.setColor(MUTED);
+            g.drawString(label, 32, 27);
+            g.setFont(ui(Font.BOLD, 14));
+            g.setColor(TEXT);
+            String v = value;
+            while (v.length() > 1 && g.getFontMetrics().stringWidth(v) > w - 36) v = v.substring(0, v.length() - 2) + "…";
+            g.drawString(v, 18, 55);
+            g.dispose();
+        }
+    }
+
     /** A white rounded card with rows. */
     final class Card extends JPanel {
         /** Width of a row (text and control together) when the window is as narrow as it can be. */
@@ -502,7 +541,8 @@ final class NeuroSettings {
         int row = 0;
         private JLabel title = null;
         @Override public void setVisible(boolean v) { super.setVisible(v); if (title != null) title.setVisible(v); }
-        Card(JPanel page, String heading) {
+        Card(JPanel page, String heading) { this(page, heading, null, null); }
+        Card(JPanel page, String heading, String avatarKey, Color ring) {
             super(new GridBagLayout());
             setOpaque(false);
             setBorder(new EmptyBorder(22, 24, 20, 24));
@@ -511,9 +551,22 @@ final class NeuroSettings {
                 JLabel h = new JLabel(t(heading));
                 h.setFont(ui(Font.BOLD, 14.5f));
                 h.setForeground(ACCENT_DARK);
-                h.setAlignmentX(Component.LEFT_ALIGNMENT);
-                h.setBorder(new EmptyBorder(24, 2, 8, 0));
-                page.add(title = h);
+                if (avatarKey == null) {
+                    h.setAlignmentX(Component.LEFT_ALIGNMENT);
+                    h.setBorder(new EmptyBorder(24, 2, 8, 0));
+                    page.add(title = h);
+                } else {
+                    title = h;
+                    JPanel hp = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 8, 0));
+                    hp.setOpaque(false);
+                    hp.setAlignmentX(Component.LEFT_ALIGNMENT);
+                    hp.setBorder(new EmptyBorder(22, 0, 6, 0));
+                    hp.setMaximumSize(new Dimension(Integer.MAX_VALUE, 58));
+                    UiArt.Avatar av = new UiArt.Avatar(avatarKey, 26, ring == null ? ACCENT : ring);
+                    if (av.present()) hp.add(av);
+                    hp.add(h);
+                    page.add(hp);
+                }
             }
             page.add(this);
         }
@@ -1004,7 +1057,7 @@ final class NeuroSettings {
 
     private void buildSpeechPage() {
         JPanel p = page("講話", "講話", "牠們多久講一次話、被叫閉嘴後安靜多久。");
-        Card a = new Card(p, null);
+        Card a = new Card(p, "說話與字幕");
         toggle(a, "Speech", "讓牠們講話", "自己隨機講話、回你的話");
         toggle(a, "Bubble", "顯示字幕", "關掉就只有聲音");
         number(a, "ChatIntervalSeconds", "平均幾秒講一次話", null, 10, 3600, 10);
@@ -1016,7 +1069,12 @@ final class NeuroSettings {
 
     private void buildVoicePage() {
         JPanel p = page("語音", "語音", "固定的台詞用預錄語音；牠們臨時想出來的話，由處理器當場念出來，不吃顯卡。");
-        Card a = new Card(p, null);
+        Tiles vs = new Tiles();
+        vs.add("預錄語音", VoiceClips.count() + " 段", ACCENT);
+        vs.add("唱歌", Songs.all().size() + " 首", MINT);
+        vs.add("即時語音", String.valueOf(LiveVoice.status()), ACCENT_DARK);
+        p.add(vs); p.add(Box.createVerticalStrut(4));
+        Card a = new Card(p, "說話與音量");
         toggle(a, "Voice", "開啟語音", null);
         slider(a, "VoiceVolume", "音量", null);
         toggle(a, "ClipVoice", "播放預錄語音", "voice 資料夾裡的 " + VoiceClips.count() + " 段");
@@ -1066,7 +1124,12 @@ final class NeuroSettings {
 
     private void buildLlmPage() {
         JPanel p = page("小模型與偷看", "小模型與偷看", "有模型，牠們才會自己想話說、好好跟你聊天。沒有的話只講台詞庫裡的話，打字也只會簡單回答。");
-        Card a = new Card(p, null);
+        Tiles ls = new Tiles();
+        ls.add("用哪一種", "api".equals(NeuroCfg.get("LlmSource")) ? "網路上的 API" : "這台電腦的小模型", ACCENT);
+        ls.add("問「我在幹嘛」", NeuroCfg.on("ScreenLook") ? "允許截圖" : "只看視窗標題", ACCENT_DARK);
+        ls.add("偷看視窗標題", NeuroCfg.on("DesktopPeek") ? "開" : "關", MINT);
+        p.add(ls); p.add(Box.createVerticalStrut(4));
+        Card a = new Card(p, "使用模型");
         boolean own = Ollama.bundled();
         toggle(a, "Llm", "讓牠們用模型想話說", null);
         final Segmented source = segmented(a, "LlmSource", "用哪一種", null, new String[]{"這台電腦的小模型", "網路上的（API）"}, new String[]{"local", "api"});
@@ -1102,9 +1165,9 @@ final class NeuroSettings {
     /** The prompt: read it, change it, get the old one back. */
     private void buildPersonaPage() {
         JPanel p = page(PERSONA, PERSONA, "有小模型或 API 時，牠們照這裡寫的個性跟你聊天。改完按儲存，下一句就生效。");
-        Card a = new Card(p, "Neuro");
+        Card a = new Card(p, "Neuro", "avatar_neuro", NEURO);
         prompt(a, Persona.NEURO, "Neuro 的個性", 8);
-        a = new Card(p, "Evil");
+        a = new Card(p, "Evil", "avatar_evil", EVIL);
         prompt(a, Persona.EVIL, "Evil 的個性", 8);
         a = new Card(p, "牠們知道的事");
         a.note("一行一件：<b>關鍵字、關鍵字：內容</b>。你說的話裡有關鍵字，牠們才會想到那一件。可以寫你自己的事，例如「我的貓、布丁：主人的貓叫布丁，很怕洗澡。」");
@@ -1137,9 +1200,13 @@ final class NeuroSettings {
 
     private void buildPerfPage() {
         JPanel p = page("效能與遊戲", "效能與遊戲", "電腦很忙時，牠們不用小模型、不即時合成語音（預錄語音照樣播）。");
-        Card s = new Card(p, null);
-        s.note("目前狀態：<b>" + (Perf.isBusy() ? "忙碌中（" + Perf.reason() + "）" : "不忙") + (Brain.quiet() ? "；安靜模式中" : "") + "</b>");
-        Card a = new Card(p, null);
+        Tiles ts = new Tiles();
+        ts.add("目前狀態", Perf.isBusy() ? "忙碌中" + (Perf.reason() != null && Perf.reason().length() > 0 ? " · " + Perf.reason() : "") : "不忙", Perf.isBusy() ? ACCENT : MINT);
+        ts.add("安靜模式", Brain.quiet() ? "開" : "關", Brain.quiet() ? ACCENT : new Color(0xD9, 0xCB, 0xBF));
+        ts.add("遊戲模式", NeuroCfg.on("GameMode") ? "開" : "關", NeuroCfg.on("GameMode") ? ACCENT : new Color(0xD9, 0xCB, 0xBF));
+        ts.add("效能模式", NeuroCfg.on("PerfMode") ? "開" : "關", NeuroCfg.on("PerfMode") ? ACCENT : new Color(0xD9, 0xCB, 0xBF));
+        p.add(ts); p.add(Box.createVerticalStrut(4));
+        Card a = new Card(p, "模式");
         toggle(a, "GameMode", "遊戲模式", "手動關掉小模型和即時語音，直到你再關掉遊戲模式");
         toggle(a, "PerfMode", "效能模式", "一鍵關掉小模型、即時語音、補幀、舞台燈光，給比較慢的電腦用。照樣會動、會唱歌、會說錄好的台詞；關掉就回到原本的設定");
         toggle(a, "PerfDetect", "自動偵測電腦很忙", "關掉的話，下面的條件全部不生效");
