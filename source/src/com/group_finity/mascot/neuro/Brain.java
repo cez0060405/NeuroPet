@@ -1657,7 +1657,9 @@ public final class Brain {
      * Only when there can be no voice, or something new was asked while it was being started, the words come alone.
      * Whoever is talking finishes the sentence. {@code recorded}: see say; {@code more}: that also goes for herself (「讓我看看……」).
      */
-    static void answer(final Mascot m, Intent in, final String line, final String recorded, final boolean more) {
+    static void answer(final Mascot m, Intent in, final String line, final String recorded, final boolean more) { answer(m, in, line, recorded, more, null); }
+    /** {@code after}: runs right after the line was handed to say (while its voice plays). */
+    static void answer(final Mascot m, Intent in, final String line, final String recorded, final boolean more, final Runnable after) {
         final String set = base(m.getImageSet());
         in.reply = line; in.replier = set;
         in.then = show -> {
@@ -1672,6 +1674,7 @@ public final class Brain {
             voicing = false;
             show.run();
             if (who != null) say(who, line, recorded, true);
+            if (after != null) after.run();
         };
     }
 
@@ -1768,19 +1771,42 @@ public final class Brain {
             written = Ask.known(set, past, in.text);
         }
         if (t.equals("chat") || written != null) {
-            String line = written;
+            String line = written, sisLine = null, sisSet = null;
+            Mascot sis = null;
             String set = base(speaker.getImageSet());
             if (llm && written == null && !"Tuteling".equals(set)) {
                 List<String[]> past;
                 Deque<String[]> h = history(set);
                 synchronized (h) { past = new ArrayList<String[]>(h); }
-                line = Ask.chat(set, past, in.text);
+                Mascot o = other(speaker);
+                if (Online.on() && o != null && !"Tuteling".equals(base(o.getImageSet()))) {      // one API request: both sisters answer
+                    String[] both = Ask.chatBoth(set, past, in.text);
+                    if (both != null) { line = both[0]; sisLine = both[1]; sis = o; sisSet = base(o.getImageSet()); }
+                }
+                if (line == null) line = Ask.chat(set, past, in.text);
             }
             if (line != null) {
                 Deque<String[]> h = history(set);
                 synchronized (h) { h.addLast(new String[]{in.text, line}); while (h.size() > 12) h.pollFirst(); }
+                if (sisLine != null) {
+                    Deque<String[]> hs = history(sisSet);
+                    synchronized (hs) { hs.addLast(new String[]{in.text, sisLine}); while (hs.size() > 12) hs.pollFirst(); }
+                }
             }
-            if (line != null) answer(speaker, in, line, line, false); else sayCategory(speaker, "reply.chat", true);
+            if (line != null) {
+                Runnable after = null;
+                if (sisLine != null) {
+                    final String sl = sisLine, sset = sisSet;
+                    final Mascot o = sis, sp = speaker;
+                    final long since = askedAt;
+                    after = () -> afterSpeaking(sp, 300, () -> inTurn(o, 10, () -> {
+                        if (quiet() || askedAt > since || left(o)) return;
+                        if (TalkBox.current != null) javax.swing.SwingUtilities.invokeLater(() -> { if (TalkBox.current != null) TalkBox.current.pet(sset, sl); });
+                        say(o, sl, true);
+                    }));
+                }
+                answer(speaker, in, line, line, false, after);
+            } else sayCategory(speaker, "reply.chat", true);
             return;
         }
         if (t.equals("clone") || t.equals("unclone")) { cloneCommand(t.equals("clone"), ts, speaker); return; }

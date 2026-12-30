@@ -192,6 +192,34 @@ final class Ask {
         List<String> l = list(Brain.base(set) + (ACCUSED.matcher(now).find() ? ".denied" : SHOW.matcher(all_).find() && AHEAD.matcher(now).find() ? ".undecided" : ".none"));
         return l.isEmpty() ? null : l.get(rnd.nextInt(l.size()));
     }
+    /** API only: both sisters answer the user in one request (JSON): {the one asked, the other}, or null. */
+    static String[] chatBoth(String set, List<String[]> past, String text) {
+        String me = Brain.base(set);
+        if (!Online.on() || "Tuteling".equals(me) || Lang.typed(text).equals("en") || POLITICS.matcher(S2T.convert(text)).find() || MEMORY.matcher(text).find()) return null;
+        boolean evilFirst = "Eviling".equals(me);
+        StringBuilder sys = new StringBuilder("你要同時扮演兩隻住在主人電腦桌面上的小桌寵，各用一句話回主人這一句話，像她們真的在對主人說話一樣。\n");
+        sys.append("Neuro：").append(Persona.of("Neuron")).append("\n");
+        sys.append("Evil：").append(Persona.of("Eviling")).append("\n");
+        sys.append("主人是坐在電腦前的人類，用電腦的是主人，不是你。Neuro 傻傻的、很有自信、很可愛；Evil 是妹妹，嘴巴很壞、愛吐槽，其實很關心主人。兩人都只說台灣的繁體中文，一人一句，每句不超過25個字，不要解釋，不要加上名字，也不要說自己是 AI。\n");
+        sys.append("只輸出 JSON：{\"neuro\":\"Neuro 說的一句\",\"evil\":\"Evil 說的一句\"}");
+        StringBuilder q = new StringBuilder();
+        if (past != null && !past.isEmpty()) {
+            q.append("剛剛的對話：\n");
+            for (int i = Math.max(0, past.size() - 3); i < past.size(); i++) q.append("主人：").append(zhOnly(past.get(i)[0])).append("\n").append(Who.name(me)).append("：").append(past.get(i)[1]).append("\n");
+        }
+        q.append("主人說：").append(zhOnly(text));
+        String raw = Online.chat(sys.toString(), new ArrayList<String[]>(), q.toString(), 0.7, 160, true, 25000);
+        if (raw == null) return null;
+        String a = tidyBoth(Http.str(raw, "neuro"), "Neuron"), b = tidyBoth(Http.str(raw, "evil"), "Eviling");
+        if (a == null || b == null || alike(a, b)) return null;
+        return evilFirst ? new String[]{b, a} : new String[]{a, b};
+    }
+    private static String tidyBoth(String s, String set) {
+        if (s == null) return null;
+        String line = Who.tidy(Ollama.cleanLine(s, 40), set, Who.CHAT);
+        return line == null || !Brain.meaningful(line) ? null : line;
+    }
+
     private static final Pattern ACCUSED = Pattern.compile("(?:你|妳).{0,12}(?:摔|跌倒|跌了|忘詞|唱錯|走音|破音|出糗|搞砸|遲到|睡著|哭|偷|放屁|尿)"), SHOW = Pattern.compile("演唱會|巡迴|開唱|台上|舞台"), AHEAD = Pattern.compile("明年|下次|下一場|什麼時候|何時|會來|會去|會開|會不會|再開|還會|哪裡開|哪些"),
         DID = Pattern.compile("(?:摔倒|跌倒|摔了|跌了|忘詞|忘了詞|唱錯|走音|破音|出糗|搞砸)"), SORRY = Pattern.compile("道歉|對不起|抱歉|不是我的錯|不是故意|^(?:是啊|對啊|沒錯|是的|對對)"),
         WHEN = Pattern.compile("(?:[0-9０-９一二三四五六七八九十]+|下個|這個|上個)月|[0-9一二三四五六七八九十]+[號日]|春天|夏天|秋天|冬天|下週|下星期|下周|明天|後天|過年|暑假|寒假|年底|年初"),
