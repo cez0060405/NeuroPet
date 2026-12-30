@@ -121,7 +121,7 @@ Ollama 位址	Ollama address	Ollama のアドレス	Ollama 주소	Ollama 地址
 一行一個。無痕視窗、網路銀行、密碼管理程式本來就不讀。畫面上有這些視窗時，問「我在幹嘛」也不會截圖	One per line. Private windows, online banking and password managers are never read anyway. While such a window is visible, "What am I doing?" takes no screenshot	1行に1つ。シークレットウィンドウ、ネットバンキング、パスワード管理ソフトはもともと読みません。画面にあるあいだは「私、何してる？」でもスクリーンショットを撮りません	한 줄에 하나씩. 시크릿 창, 인터넷 뱅킹, 비밀번호 관리 프로그램은 원래 읽지 않아요. 이런 창이 화면에 있으면 '내가 뭐 하고 있게?'라고 해도 스크린샷을 찍지 않아요	一行一个。无痕窗口、网络银行、密码管理程序本来就不读。画面上有这些窗口时，问「我在干嘛」也不会截屏
 問「我在幹嘛？」時看螢幕	Looking at the screen for "What am I doing?"	「私、何してる？」で画面を見る	'내가 뭐 하고 있게?' 때 화면 보기	问「我在干嘛？」时看屏幕
 允許截圖給看圖模型看	Let the picture AI see a screenshot	画像AIにスクリーンショットを見せる	그림 AI에게 스크린샷 보여 주기	允许截屏给看图模型看
-只在你問的時候截一張目前螢幕，只送到本機 Ollama，不存檔、不上傳	One picture of the current screen, only when you ask. It goes to Ollama on this PC only and is neither saved nor uploaded	聞かれたときだけ今の画面を1枚撮り、このPCの Ollama にだけ渡します。保存も送信もしません	물어볼 때만 지금 화면을 한 장 찍어 이 PC의 Ollama에만 보내요. 저장도 업로드도 안 해요	只在你问的时候截一张目前屏幕，只送到本机 Ollama，不保存、不上传
+只在你問的時候截一張目前螢幕。用本機看圖模型時只送到本機 Ollama；填了 API 看圖模型時會送到那家 API。不存檔	One picture of the current screen, only when you ask. With the picture model on this PC it goes to Ollama on this PC only; with an API picture model filled in it goes to that API. It is not saved	聞かれたときだけ今の画面を1枚撮ります。この PC の画像モデルならこの PC の Ollama にだけ、API 画像モデルを入力していればその API に送ります。保存はしません	물어볼 때만 지금 화면을 한 장 찍어요. 이 PC의 그림 모델이면 이 PC의 Ollama에만, API 그림 모델을 채웠으면 그 API로 보내요. 저장하지 않아요	只在你问的时候截一张目前屏幕。用本机看图模型时只送到本机 Ollama；填了 API 看图模型时会送到那家 API。不保存
 看圖模型	Picture AI	画像AI	그림 AI	看图模型
 qwen3-vl:2b 約 1.9GB；沒裝時改看視窗標題來猜	qwen3-vl:2b is about 1.9 GB; without it they guess from the window titles	qwen3-vl:2b は約1.9GB。なければウィンドウのタイトルから当てます	qwen3-vl:2b는 약 1.9GB. 없으면 창 제목을 보고 맞혀요	qwen3-vl:2b 约 1.9GB；没装时改看窗口标题来猜
 看圖模型用顯卡	Picture AI on the graphics card	画像AIをGPUで動かす	그림 AI를 GPU로 실행	看图模型用显卡
@@ -445,7 +445,7 @@ Vedal（烏龜）的顏色	Vedal's (the turtle's) colour	Vedal（カメ）の色
 語音輸入	Talking to them	音声入力	음성 입력	语音输入
 按住 F8 就能用說的，不用打字。聲音只在這台電腦上變成文字，不存檔、不上傳	Hold F8 and speak instead of typing. Your voice is turned into text on this PC only; nothing is saved or uploaded	F8 を押しているあいだ、打たずに話せます。声はこの PC の中だけで文字になり、保存も送信もしません	F8을 누르고 있으면 타자 대신 말로 할 수 있어요. 목소리는 이 PC 안에서만 글자로 바뀌고, 저장하거나 올리지 않아요	按住 F8 就能用说的，不用打字。声音只在这台电脑上变成文字，不保存、不上传
 看圖	Seeing the screen	画面を見る	화면 보기	看图
-問「我在幹嘛？」時真的看一眼螢幕。截圖只給這台電腦上的模型看，不存檔、不上傳	When you ask "What am I doing?" they really take a look at the screen. The picture only goes to the model on this PC; it is not saved or uploaded	「私なにしてる？」と聞くと本当に画面をちらっと見ます。画像はこの PC のモデルだけが見て、保存も送信もしません	"나 뭐 하고 있어?"라고 물으면 정말로 화면을 봐요. 그림은 이 PC의 모델만 보고, 저장하거나 올리지 않아요	问「我在干嘛？」时真的看一眼屏幕。截屏只给这台电脑上的模型看，不保存、不上传
+問「我在幹嘛？」時真的看一眼螢幕。截圖只給看圖模型看（這台電腦的 Ollama，或你填的 API 看圖模型），不存檔	When you ask "What am I doing?" they really take a look at the screen. The picture only goes to the picture model (Ollama on this PC, or the API picture model you filled in); it is not saved	「私なにしてる？」と聞くと本当に画面をちらっと見ます。画像は画像モデル（この PC の Ollama、または入力した API 画像モデル）にだけ渡し、保存はしません	"나 뭐 하고 있어?"라고 물으면 정말로 화면을 봐요. 그림은 그림 모델(이 PC의 Ollama 또는 채운 API 그림 모델)에게만 보내고 저장하지 않아요	问「我在干嘛？」时真的看一眼屏幕。截图只给看图模型看（这台电脑的 Ollama，或你填的 API 看图模型），不保存
 歌詞翻譯	Translating lyrics	歌詞の翻訳	가사 번역	歌词翻译
 從網站點的歌也附上歌詞翻譯。平常聊天不會用到它	Songs fetched from the site get translated lyrics, too. It is not used for chatting	サイトから取った曲にも歌詞の翻訳がつきます。ふだんのおしゃべりには使いません	사이트에서 받은 노래에도 가사 번역이 붙어요. 평소 대화에는 쓰지 않아요	从网站点的歌也附上歌词翻译。平常聊天不会用到它
 安裝	Install	インストール	설치	安装
@@ -619,7 +619,7 @@ Vedal（烏龜）的顏色	Vedal's (the turtle's) colour	Vedal（カメ）の色
 老大	Boss	ボス	보스	老大
 人類	Human	人間さん	인간님	人类
 自訂	My own	自分で決める	직접 정하기	自订
-用你自己的 API 金鑰，聊天比較聰明，不用裝小模型。金鑰要到那家公司的網站申請，通常要付費。<b>你打給牠們的字和最近幾句對話會送到那家公司。</b>螢幕截圖不會送出去。	With your own API key they chat more cleverly, and no small model is needed. You get the key on the website of that company; it usually costs money. <b>What you type to them and the last few lines are sent to that company.</b> Pictures of your screen are never sent.	自分の API キーを使うと、小型モデルなしでもっと賢く話せます。キーはその会社のサイトで取得し、たいてい有料です。<b>入力した文と直前の会話はその会社に送られます。</b>画面の画像は送りません。	내 API 키를 쓰면 소형 모델 없이도 더 똑똑하게 대화해요. 키는 그 회사 사이트에서 받고 보통 유료예요. <b>입력한 글과 최근 대화 몇 줄이 그 회사로 전송돼요.</b> 화면 캡처는 보내지 않아요.	用你自己的 API 密钥，聊天比较聪明，不用装小模型。密钥要到那家公司的网站申请，通常要付费。<b>你打给它们的字和最近几句对话会送到那家公司。</b>屏幕截图不会送出去。
+用你自己的 API 金鑰，聊天比較聰明，不用裝小模型。金鑰要到那家公司的網站申請，通常要付費。<b>你打給牠們的字和最近幾句對話會送到那家公司。</b>只有填了下面的「API 看圖模型」，問「我在幹嘛？」的截圖才會送過去。	With your own API key they chat more cleverly, and no small model is needed. You get the key on the website of that company; it usually costs money. <b>What you type to them and the last few lines are sent to that company.</b> Only if you fill in "API picture model" below does the screenshot for "What am I doing?" go there too.	自分の API キーを使うと、小型モデルなしでもっと賢く話せます。キーはその会社のサイトで取得し、たいてい有料です。<b>入力した文と直前の会話はその会社に送られます。</b>下の「API 画像モデル」を入力したときだけ、「私なにしてる？」のスクリーンショットもそこへ送られます。	내 API 키를 쓰면 소형 모델 없이도 더 똑똑하게 대화해요. 키는 그 회사 사이트에서 받고 보통 유료예요. <b>입력한 글과 최근 대화 몇 줄이 그 회사로 전송돼요.</b> 아래 "API 그림 모델"을 채웠을 때만 "나 뭐 하고 있어?"의 스크린샷도 그리로 보내요.	用你自己的 API 密钥，聊天比较聪明，不用装小模型。密钥要到那家公司的网站申请，通常要付费。<b>你打给它们的字和最近几句对话会送到那家公司。</b>只有填了下面的“API 看图模型”，问“我在干嘛？”的截图才会送过去。
 哪一家	Company	会社	회사	哪一家
 通義千問（阿里雲百煉）	Qwen (Alibaba Cloud)	Qwen（Alibaba Cloud）	Qwen (Alibaba Cloud)	通义千问（阿里云百炼）
 矽基流動 SiliconFlow	SiliconFlow	SiliconFlow	SiliconFlow	硅基流动 SiliconFlow
@@ -933,3 +933,13 @@ Evil 來討債	Evil wants her cookies	Evil の取り立て	Evil이 빚 받으러
 伴奏	instrumental	伴奏	반주	伴奏
 NeoTTS 開著，但裡面沒有這個音色：{0}	NeoTTS is open, but has no voice with this name: {0}	NeoTTS は開いていますが、この名前の声がありません：{0}	NeoTTS는 켜져 있지만 이 이름의 목소리가 없어요: {0}	NeoTTS 开着，但里面没有这个音色：{0}
 要跟 NeoTTS 裡的音色名稱一樣	The same as the name of the voice in NeoTTS	NeoTTS の中の声の名前と同じにしてください	NeoTTS 안의 목소리 이름과 같아야 해요	要跟 NeoTTS 里的音色名称一样
+推理等級	Thinking level	思考レベル	추론 수준	推理等级
+低＝跟以前一樣快；中、高＝讓模型先想一下，比較聰明但慢一點、花比較多 token。關＝盡量不想；只分開關的服務，低和關一樣都不思考	Low is as fast as before; medium and high let the model think first, so it is smarter but slower and uses more tokens. Off asks it not to think; on services that only have a switch, low and off are both no thinking	「低」は今までどおり速いまま。「中」「高」は先に考えてから答えるので賢くなりますが、少し遅く、使うトークンも増えます。「関」はなるべく考えません。オン・オフだけのサービスでは「低」も「関」も考えません	낮음은 예전처럼 빨라요. 보통과 높음은 모델이 먼저 생각해서 더 똑똑하지만 조금 느리고 토큰을 더 써요. 끄기는 생각하지 않도록 해요. 켜고 끄기만 있는 서비스에서는 낮음과 끄기가 둘 다 생각하지 않아요	低＝跟以前一样快；中、高＝让模型先想一下，比较聪明但慢一点、花比较多的 token。关＝尽量不想；只分开关的服务，低和关一样都不思考
+關	Off	オフ	끄기	关
+低	Low	低	낮음	低
+中	Medium	中	보통	中
+高	High	高	높음	高
+API 看圖模型	API picture model	API 画像モデル	API 그림 모델	API 看图模型
+留空＝用這台電腦的看圖模型；填了以後，問「我在幹嘛？」的截圖會送到這家 API。要填會看圖片的模型，例如 gpt-4o、gemini-…、claude-…、qwen-vl…	Empty: the picture model on this PC. If filled, the screenshot for "What am I doing?" is sent to this API. Use a model that can see pictures, for example gpt-4o, gemini-…, claude-…, qwen-vl…	空欄ならこの PC の画像モデルを使います。入力すると「私なにしてる？」のスクリーンショットがこの API に送られます。画像を見られるモデルを入れてください（例：gpt-4o、gemini-…、claude-…、qwen-vl…）	비워 두면 이 PC의 그림 모델을 써요. 채우면 "나 뭐 하고 있어?"의 스크린샷이 이 API로 전송돼요. 그림을 볼 수 있는 모델을 적어 주세요 (예: gpt-4o, gemini-…, claude-…, qwen-vl…)	留空＝用这台电脑的看图模型；填了以后，问“我在干嘛？”的截图会送到这家 API。要填会看图片的模型，例如 gpt-4o、gemini-…、claude-…、qwen-vl…
+用網路上的 API 時，翻譯會直接用 API 的模型，不用裝這個。	With an online API, translating uses the API model directly; this one is not needed.	ネットの API を使うときは、翻訳は API のモデルをそのまま使うので、これを入れる必要はありません。	온라인 API를 쓰면 번역은 API 모델을 바로 써서 이건 설치할 필요가 없어요.	用网络上的 API 时，翻译会直接用 API 的模型，不用装这个。
+看了螢幕截圖（傳給網路上的 API 看圖模型）	Looked at a screenshot (sent to the API picture model)	スクリーンショットを見ました（ネットの API 画像モデルに送りました）	스크린샷을 봤어요 (온라인 API 그림 모델로 보냈어요)	看了屏幕截图（传给网络上的 API 看图模型）

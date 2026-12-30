@@ -666,7 +666,7 @@ final class NeuroSettings {
 
     /** A model of a company on the internet, with the user's own key (see Online). */
     private void onlineRows(final Card c) {
-        c.note("用你自己的 API 金鑰，聊天比較聰明，不用裝小模型。金鑰要到那家公司的網站申請，通常要付費。<b>你打給牠們的字和最近幾句對話會送到那家公司。</b>螢幕截圖不會送出去。");
+        c.note("用你自己的 API 金鑰，聊天比較聰明，不用裝小模型。金鑰要到那家公司的網站申請，通常要付費。<b>你打給牠們的字和最近幾句對話會送到那家公司。</b>只有填了下面的「API 看圖模型」，問「我在幹嘛？」的截圖才會送過去。");
         final JComboBox<String> s = combo(c, "ApiService", "哪一家", null, Online.column(1), Online.column(0), false);
         s.setMaximumRowCount(12);
         final JTextField u = Light.field(new JTextField(18));
@@ -686,6 +686,8 @@ final class NeuroSettings {
         kp.add(k, BorderLayout.NORTH); kp.add(kl, BorderLayout.SOUTH);
         c.add("API 金鑰", "用你的 Windows 帳號加密，只存在這台電腦", kp);
         final JComboBox<String> m = combo(c, "ApiModel", "模型", "按「查模型」會列出這家有哪些；便宜、快的小模型就夠了", new String[]{NeuroCfg.get("ApiModel")}, null, true);
+        combo(c, "ApiReasoning", "推理等級", "低＝跟以前一樣快；中、高＝讓模型先想一下，比較聰明但慢一點、花比較多 token。關＝盡量不想；只分開關的服務，低和關一樣都不思考", new String[]{"關", "低", "中", "高"}, new String[]{"off", "low", "medium", "high"}, false);
+        text(c, "ApiVisionModel", "API 看圖模型", "留空＝用這台電腦的看圖模型；填了以後，問「我在幹嘛？」的截圖會送到這家 API。要填會看圖片的模型，例如 gpt-4o、gemini-…、claude-…、qwen-vl…", 18);
         final JButton list = flatButton("查模型", false), test = flatButton("試試看", true);
         final JLabel said = new JLabel(" ");
         said.setFont(ui(Font.PLAIN, 12.5f)); said.setForeground(MUTED);
@@ -738,7 +740,7 @@ final class NeuroSettings {
         }));
         test.addActionListener(e -> work.accept(x -> {
             boolean zh = Lang.text().startsWith("zh") || Lang.menu().startsWith("zh");
-            String a = Online.ask(x, zh ? "你扮演Evil，電腦桌面上的小桌寵，嘴巴很壞，其實很關心人。只用台灣的繁體中文說一句話，不超過20個字。" : "You are Evil, a tiny desktop pet with a sharp tongue who secretly cares. Answer with one short sentence.", new ArrayList<String[]>(), zh ? "你好，聽得到我說話嗎？" : "Hello, can you hear me?", 0.7);
+            String a = Online.ask(x, zh ? "你扮演Evil，電腦桌面上的小桌寵，嘴巴很壞，其實很關心人。只用台灣的繁體中文說一句話，不超過20個字。" : "You are Evil, a tiny desktop pet with a sharp tongue who secretly cares. Answer with one short sentence.", new ArrayList<String[]>(), zh ? "你好，聽得到我說話嗎？" : "Hello, can you hear me?", 0.7, 300);
             say.accept(a.isEmpty() ? t("連上了，可是沒有回答，換一個模型試試") : "Evil" + Words.colon(Lang.menu()) + (a.length() > 90 ? a.substring(0, 90) + "…" : a), a.isEmpty());
         }));
         onSave.add(() -> {
@@ -897,11 +899,12 @@ final class NeuroSettings {
         area(b, "TitleBlacklist", "不讀的標題關鍵字", "一行一個。無痕視窗、網路銀行、密碼管理程式本來就不讀。畫面上有這些視窗時，問「我在幹嘛」也不會截圖");
         Card c = new Card(p, "問「我在幹嘛？」時看螢幕");
         c.add(Addon.EYE.title, Addon.EYE.about, new Addon.Row(Addon.EYE));
-        toggle(c, "ScreenLook", "允許截圖給看圖模型看", "只在你問的時候截一張目前螢幕，只送到本機 Ollama，不存檔、不上傳");
+        toggle(c, "ScreenLook", "允許截圖給看圖模型看", "只在你問的時候截一張目前螢幕。用本機看圖模型時只送到本機 Ollama；填了 API 看圖模型時會送到那家 API。不存檔");
         combo(c, "VisionModel", "看圖模型", "qwen3-vl:2b 約 1.9GB；沒裝時改看視窗標題來猜", new String[]{"qwen3-vl:2b", "qwen2.5vl:3b"}, null, true);
         toggle(c, "VisionUseGpu", "看圖模型用顯卡", "用顯卡幾秒就看好，不用的話約半分鐘；電腦忙或遊戲模式時不會看圖");
         Card w = new Card(p, "翻譯歌詞");
         w.add(Addon.WORDS.title, Addon.WORDS.about, new Addon.Row(Addon.WORDS));
+        w.note("用網路上的 API 時，翻譯會直接用 API 的模型，不用裝這個。");
     }
 
     static final String PERSONA = "個性與提示詞";

@@ -172,6 +172,7 @@ public final class Ollama {
         long now = System.currentTimeMillis();
         if (now - visionCheckedAt < 60000) return visionOk;
         visionCheckedAt = now;
+        if (Online.visionOn() && Online.available()) { visionOk = true; return true; }
         if (Online.on() && bundled()) answers();
         try {
             Http.Resp r = Http.request("GET", base() + "/api/tags", null, 800, 1500);
@@ -188,6 +189,11 @@ public final class Ollama {
     static String vision(String system, String prompt, String imageB64, int maxTokens, String first) {
         try {
             if (visionMock != null) return visionMock.apply(prompt, imageB64);
+            if (Online.visionOn()) {
+                String s = Online.vision(system, prompt, imageB64, maxTokens);
+                if (s != null) return s;
+            }
+            if (Online.on() && bundled()) answers();      // the API failed: the model of this PC may look instead
             StringBuilder b = new StringBuilder("{");
             String model = NeuroCfg.get("VisionModel").trim();
             b.append("\"model\":").append(Http.q(model));
@@ -218,7 +224,7 @@ public final class Ollama {
     public static String generate(String system, String prompt, boolean json, int maxTokens) {
         try {
             if (mock != null) return mock.apply(system, prompt);
-            if (Online.on()) return Online.chat(system, new java.util.ArrayList<String[]>(), prompt, json ? 0.2 : 0.9);
+            if (Online.on()) return Online.chat(system, new java.util.ArrayList<String[]>(), prompt, json ? 0.2 : 0.9, maxTokens, json, 25000);
             StringBuilder b = new StringBuilder("{");
             b.append("\"model\":").append(Http.q(NeuroCfg.get("LlmModel")));
             b.append(",\"system\":").append(Http.q(system));
@@ -321,7 +327,7 @@ public final class Ollama {
     static String chat(String system, java.util.List<String[]> past, String user, int maxTokens, double temperature) {
         try {
             if (mock != null) return mock.apply(system, user);
-            if (Online.on()) return Online.chat(system, past, user, temperature);
+            if (Online.on()) return Online.chat(system, past, user, temperature, maxTokens);
             StringBuilder b = new StringBuilder("{");
             b.append("\"model\":").append(Http.q(NeuroCfg.get("LlmModel")));
             b.append(",\"messages\":[{\"role\":\"system\",\"content\":").append(Http.q(system)).append("}");

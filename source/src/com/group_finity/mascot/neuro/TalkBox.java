@@ -217,7 +217,7 @@ public final class TalkBox {
     static String lookNote(Intent in) {
         if (!"look".equals(in.type)) return " ";
         String p = Brain.lastLookPath == null ? "" : Brain.lastLookPath;
-        if (p.contains("vision")) return "看了螢幕截圖（只傳給本機的看圖模型，不會上傳）";
+        if (p.contains("vision")) return Online.visionOn() ? "看了螢幕截圖（傳給網路上的 API 看圖模型）" : "看了螢幕截圖（只傳給本機的看圖模型，不會上傳）";
         if (!p.startsWith("secret") && (p.equals("titles") || p.equals("template"))) {
             String b = String.valueOf(Brain.blind);
             return b.equals("busy") ? "只看了視窗標題：電腦正在忙，沒有截圖" : b.equals("off") ? "只看了視窗標題：設定裡沒有允許截圖" : b.equals("failed") ? "只看了視窗標題：看圖模型這次沒看懂，再問一次看看"

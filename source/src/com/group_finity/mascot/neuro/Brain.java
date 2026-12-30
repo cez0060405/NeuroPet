@@ -1624,11 +1624,12 @@ public final class Brain {
         LiveVoice.can(set);                                            // gets it ready meanwhile, if it is not
         String line = null;
         String path = null;
-        blind = !NeuroCfg.on("ScreenLook") ? "off" : busy() ? "busy" : !Ollama.visionAvailable() ? "none" : "failed";
+        boolean eyeApi = Online.visionOn() && Online.available();      // the API sees the picture: the PC's GPU has nothing to do then
+        blind = !NeuroCfg.on("ScreenLook") ? "off" : (eyeApi ? gameMode() : busy()) ? "busy" : !Ollama.visionAvailable() ? "none" : "failed";
         if (!secret && blind.equals("failed")) {
             String img = Desktop.screenshotBase64(1280, talkWindow);
             if (img != null) {
-                if (answerBy > 0) answerBy = Math.max(answerBy, System.currentTimeMillis() + 90000);      // without a graphics card half a minute
+                if (!eyeApi && answerBy > 0) answerBy = Math.max(answerBy, System.currentTimeMillis() + 90000);      // without a graphics card half a minute
                 line = Ask.eye(set, in.text, fg, titles, img);
                 if (line != null) { path = "vision"; if (!Online.titles()) Online.hide(line); }
             }

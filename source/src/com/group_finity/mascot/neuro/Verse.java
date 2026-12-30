@@ -17,7 +17,7 @@ import java.util.logging.Logger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Translates the words of a song that has none yet, ten lines at a time, with the model of Addon.WORDS on this PC; without that part nothing happens. Lines it is not sure of stay without. */
+/** Translates the words of a song that has none yet, ten lines at a time, with the model of Addon.WORDS on this PC (or the API model when LlmSource is api); without one nothing happens. Lines it is not sure of stay without. */
 final class Verse {
     private Verse() {}
     private static final Logger log = Logger.getLogger(Verse.class.getName());
@@ -40,7 +40,8 @@ final class Verse {
         Thread t = new Thread(() -> {
             working++;
             try {
-                if (mock == null && (Brain.busy() || !Addon.WORDS.installed())) { synchronized (tried) { tried.remove(to.getPath()); } return; }      // perhaps another time
+                boolean ready = Online.on() ? Brain.llmAllowed() && Online.available() : !Brain.busy() && Addon.WORDS.installed();
+                if (mock == null && !ready) { synchronized (tried) { tried.remove(to.getPath()); } return; }      // perhaps another time
                 String text = new String(Files.readAllBytes(from.toPath()), StandardCharsets.UTF_8), out = translate(text, lang);
                 if (out == null || !song.isFile()) return;                                                          // (deleted meanwhile)
                 Files.write(to.toPath(), out.getBytes(StandardCharsets.UTF_8));
@@ -113,6 +114,7 @@ final class Verse {
     private static String ask(String how, String q, double warm) throws Exception {
         java.util.function.BiFunction<String, String, String> f = mock;
         if (f != null) return f.apply(how, q);
+        if (Online.on()) return Online.chat(how, new ArrayList<String[]>(), q, warm, 700, false, 90000);
         String b = "{\"model\":" + Http.q(Addon.WORDS_MODEL) + ",\"messages\":[{\"role\":\"system\",\"content\":" + Http.q(how) + "},{\"role\":\"user\",\"content\":" + Http.q(q) + "}],\"stream\":false,\"keep_alive\":\"30s\",\"options\":{\"temperature\":"
             + warm + ",\"seed\":7,\"num_predict\":700,\"num_ctx\":2048" + (NeuroCfg.on("VisionUseGpu") ? "" : ",\"num_gpu\":0") + "}}";
         Perf.own(true);

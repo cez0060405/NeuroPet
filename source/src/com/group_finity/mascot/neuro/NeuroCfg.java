@@ -61,6 +61,7 @@ public final class NeuroCfg {
         DEFAULTS.put("ApiService", "deepseek");
         DEFAULTS.put("ApiUrl", "");                      // only for "other"
         DEFAULTS.put("ApiModel", "");
+        DEFAULTS.put("ApiReasoning", "low");            // off, low, medium, high: how long the online model may think before it answers (see Online)
         DEFAULTS.put("ApiSelf", "false");                // also for what they say by themselves (it costs money)
         DEFAULTS.put("ApiTitles", "false");              // the names of windows may be sent
         DEFAULTS.put("Address", "master");               // what they call the user: master, swarm, boss, human, own (see Address)

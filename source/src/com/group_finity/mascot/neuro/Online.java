@@ -27,26 +27,60 @@ final class Online {
     private static final Logger log = Logger.getLogger(Online.class.getName());
     private Online() {}
 
-    /** id, name, address, what makes it answer at once instead of thinking for long (left out when the service does not know it). */
+    /** id, name, address. */
     static final String[][] SERVICES = {
-        {"deepseek", "DeepSeek", "https://api.deepseek.com", "\"thinking\":{\"type\":\"disabled\"}"},
-        {"qwen", "通義千問（阿里雲百煉）", "https://dashscope.aliyuncs.com/compatible-mode/v1", "\"enable_thinking\":false"},
-        {"siliconflow", "矽基流動 SiliconFlow", "https://api.siliconflow.cn/v1", "\"enable_thinking\":false"},
-        {"kimi", "Kimi（月之暗面）", "https://api.moonshot.cn/v1", ""},
-        {"glm", "智譜 GLM", "https://open.bigmodel.cn/api/paas/v4", "\"thinking\":{\"type\":\"disabled\"}"},
-        {"openai", "OpenAI", "https://api.openai.com/v1", "\"reasoning_effort\":\"low\""},
-        {"gemini", "Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai", "\"reasoning_effort\":\"low\""},
-        {"claude", "Claude", "https://api.anthropic.com/v1", "\"output_config\":{\"effort\":\"low\"}"},
-        {"groq", "Groq", "https://api.groq.com/openai/v1", ""},
-        {"openrouter", "OpenRouter", "https://openrouter.ai/api/v1", ""},
-        {"other", "其他（自己填網址）", "", ""}};
+        {"deepseek", "DeepSeek", "https://api.deepseek.com"},
+        {"qwen", "通義千問（阿里雲百煉）", "https://dashscope.aliyuncs.com/compatible-mode/v1"},
+        {"siliconflow", "矽基流動 SiliconFlow", "https://api.siliconflow.cn/v1"},
+        {"kimi", "Kimi（月之暗面）", "https://api.moonshot.cn/v1"},
+        {"glm", "智譜 GLM", "https://open.bigmodel.cn/api/paas/v4"},
+        {"openai", "OpenAI", "https://api.openai.com/v1"},
+        {"gemini", "Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai"},
+        {"claude", "Claude", "https://api.anthropic.com/v1"},
+        {"groq", "Groq", "https://api.groq.com/openai/v1"},
+        {"openrouter", "OpenRouter", "https://openrouter.ai/api/v1"},
+        {"other", "其他（自己填網址）", ""}};
     static String[] column(int c) { String[] r = new String[SERVICES.length]; for (int i = 0; i < r.length; i++) r[i] = SERVICES[i][c]; return r; }
+
+    /** How much the model may think before it answers (setting ApiReasoning). */
+    static final String[] LEVELS = {"off", "low", "medium", "high"};
+    /** What is added to a request so the model thinks less or more: {off, low, medium, high} for each service. */
+    private static final Map<String, String[]> THINK = new HashMap<String, String[]>();
+    static {
+        // DeepSeek: a switch, and reasoning_effort low/high/max while it is on
+        THINK.put("deepseek", new String[]{"\"thinking\":{\"type\":\"disabled\"}", "\"thinking\":{\"type\":\"disabled\"}",
+            "\"thinking\":{\"type\":\"enabled\"}", "\"thinking\":{\"type\":\"enabled\"},\"reasoning_effort\":\"max\""});
+        // Qwen and SiliconFlow: a switch only
+        THINK.put("qwen", new String[]{"\"enable_thinking\":false", "\"enable_thinking\":false", "\"enable_thinking\":true", "\"enable_thinking\":true"});
+        THINK.put("siliconflow", new String[]{"\"enable_thinking\":false", "\"enable_thinking\":false", "\"enable_thinking\":true", "\"enable_thinking\":true"});
+        // Kimi (kimi-k2.5): a switch; a model that does not know it is asked again without it
+        THINK.put("kimi", new String[]{"\"thinking\":{\"type\":\"disabled\"}", "\"thinking\":{\"type\":\"disabled\"}", "\"thinking\":{\"type\":\"enabled\"}", "\"thinking\":{\"type\":\"enabled\"}"});
+        // GLM: a switch; a model that can no longer turn thinking off is asked again without it
+        THINK.put("glm", new String[]{"\"thinking\":{\"type\":\"disabled\"}", "\"thinking\":{\"type\":\"disabled\"}", "\"thinking\":{\"type\":\"enabled\"}", "\"thinking\":{\"type\":\"enabled\"}"});
+        // OpenAI, Gemini, Groq and any other compatible service: reasoning_effort
+        String[] effort = {"\"reasoning_effort\":\"none\"", "\"reasoning_effort\":\"low\"", "\"reasoning_effort\":\"medium\"", "\"reasoning_effort\":\"high\""};
+        THINK.put("openai", effort); THINK.put("gemini", effort); THINK.put("groq", effort); THINK.put("other", effort);
+        // OpenRouter has its own reasoning object
+        THINK.put("openrouter", new String[]{"\"reasoning\":{\"effort\":\"none\"}", "\"reasoning\":{\"effort\":\"low\"}", "\"reasoning\":{\"effort\":\"medium\"}", "\"reasoning\":{\"effort\":\"high\"}"});
+        // Claude: effort (low is the least it has); off also turns thinking off
+        THINK.put("claude", new String[]{"\"thinking\":{\"type\":\"disabled\"},\"output_config\":{\"effort\":\"low\"}", "\"output_config\":{\"effort\":\"low\"}",
+            "\"output_config\":{\"effort\":\"medium\"}", "\"output_config\":{\"effort\":\"high\"}"});
+    }
+    /** What to add to a request for this service at this level; nothing for an unknown one. */
+    static String thinking(String service, String level) {
+        String[] l = THINK.get(service);
+        if (l == null) return "";
+        int i = java.util.Arrays.asList(LEVELS).indexOf(level);
+        return l[i < 0 ? 1 : i];
+    }
 
     static boolean on() { return "api".equals(NeuroCfg.get("LlmSource")); }
     /** Whether the names of windows may be sent. (The small model on this PC may always know them.) */
     static boolean titles() { return !on() || NeuroCfg.on("ApiTitles"); }
     /** Whether they may use it for what they say by themselves, not only for answers. */
     static boolean self() { return !on() || NeuroCfg.on("ApiSelf"); }
+    /** Whether the screenshot goes to the API: the user named a picture model for it (ApiVisionModel). */
+    static boolean visionOn() { return on() && !NeuroCfg.get("ApiVisionModel").trim().isEmpty(); }
 
     /** Where to ask and as whom. */
     static final class To {
@@ -55,7 +89,7 @@ final class Online {
             String[] s = SERVICES[SERVICES.length - 1];
             for (String[] x : SERVICES) if (x[0].equals(service)) s = x;
             url = address(service, own);
-            extra = s[3]; claude = host(url).equals("api.anthropic.com");
+            extra = thinking(service, NeuroCfg.get("ApiReasoning")); claude = host(url).equals("api.anthropic.com");
             this.model = model.trim(); this.key = key;
         }
         /** For the tests. */
@@ -116,7 +150,7 @@ final class Online {
 
     private static volatile String trouble = null;
     private static volatile long until = 0;
-    static void renew() { now = null; trouble = null; until = 0; fits.clear(); }
+    static void renew() { now = null; trouble = null; until = 0; fits.clear(); thinkers.clear(); }
 
     /** Something is missing: what (for the settings), or null. */
     static String missing(To t) {
@@ -177,36 +211,103 @@ final class Online {
         throw first;
     }
 
-    /** What a model does not take: found out once, then left away. {temperature, max_tokens by its old name, the extra} */
+    /** What a model does not take: found out once, then left away. {temperature, max_tokens by its old name, the extra, JSON mode} */
     private static final Map<String, boolean[]> fits = Collections.synchronizedMap(new HashMap<String, boolean[]>());
+    /** Models that spent a whole answer on thinking: they get room for it from the start next time. */
+    private static final java.util.Set<String> thinkers = Collections.synchronizedSet(new java.util.HashSet<String>());
+    /** Extra tokens for what a model thinks before it answers; how long the answer itself may be is said in the instructions. */
+    private static final int ROOM = 1500;
 
-    static String ask(To t, String system, List<String[]> past, String user, double temperature) throws IOException {
+    /** Builds the body of a request; cap is how many tokens the answer (including what it thought) may use. */
+    private interface Body { String json(int cap, boolean[] fit); }
+
+    private static boolean[] fit(To t) {
+        boolean[] f = fits.get(t.id());
+        if (f == null) fits.put(t.id(), f = new boolean[]{!t.claude, t.claude || !t.url.contains("api.openai.com"), !t.extra.isEmpty(), !t.claude});
+        return f;
+    }
+
+    /** Sends the request. A model that spent all its tokens on thinking is asked once more with room for it; what the service refused is left out. */
+    private static String call(To t, Body body, int maxTokens, boolean json, int readMs) throws IOException {
+        boolean[] fit = fit(t);
+        String id = t.id();
+        boolean room = thinkers.contains(id);
+        for (int i = 0; ; ) {
+            Resp r = send(t, t.claude ? "/messages" : "/chat/completions", body.json(room ? maxTokens + ROOM : maxTokens, fit), readMs);
+            if (r.code == 200) {
+                String a = answer(t, r.text);
+                if (a.isEmpty() && !room) { room = true; thinkers.add(id); continue; }      // it thought instead of answering: room for both
+                return a;
+            }
+            log.info("online model: answer " + r.code);                // never the text: some repeat a part of the key in it
+            if ((r.code == 400 || r.code == 422) && i < 5) {
+                String e = r.text.toLowerCase(Locale.ROOT);
+                i++;
+                if (fit[0] && e.contains("temperature")) { fit[0] = false; continue; }
+                if (fit[1] && !t.claude && e.contains("max_completion_tokens")) { fit[1] = false; continue; }
+                if (!fit[1] && e.contains("max_completion_tokens")) { fit[1] = true; continue; }
+                if (json && fit[3] && (e.contains("response_format") || e.contains("response format") || e.contains("json_object") || e.contains("json mode"))) { fit[3] = false; continue; }
+                if (fit[2]) { fit[2] = false; continue; }
+            }
+            throw refused(r.code, r.text);
+        }
+    }
+
+    static String ask(To t, String system, List<String[]> past, String user, double temperature, int maxTokens) throws IOException {
+        return ask(t, system, past, user, temperature, maxTokens, false, 25000);
+    }
+    /** One answer. {@code json}: ask for a JSON object where the service can do that; {@code readMs}: how long to wait for it. */
+    static String ask(To t, String system, List<String[]> past, String user, double temperature, int maxTokens, boolean json, int readMs) throws IOException {
         String m = missing(t);
         if (m != null) throw new Refused(m, true);
-        boolean[] fit = fits.get(t.id());
-        if (fit == null) fits.put(t.id(), fit = new boolean[]{!t.claude, t.claude || !t.url.contains("api.openai.com"), !t.extra.isEmpty()});
-        for (int i = 0; ; i++) {
+        return call(t, (cap, fit) -> {
             StringBuilder b = new StringBuilder("{\"model\":").append(Http.q(t.model));
             if (t.claude) b.append(",\"system\":").append(Http.q(system));
             b.append(",\"messages\":[");
             if (!t.claude) b.append("{\"role\":\"system\",\"content\":").append(Http.q(system)).append("},");
             for (String[] p : past) b.append("{\"role\":\"user\",\"content\":").append(Http.q(p[0])).append("},{\"role\":\"assistant\",\"content\":").append(Http.q(p[1])).append("},");
             b.append("{\"role\":\"user\",\"content\":").append(Http.q(user)).append("}]");
-            b.append(fit[1] ? ",\"max_tokens\":" : ",\"max_completion_tokens\":").append(1500);      // some think first, and that counts too; how long the answer gets is said in the instructions
+            b.append(fit[1] ? ",\"max_tokens\":" : ",\"max_completion_tokens\":").append(cap);      // some think first, and that counts too; how long the answer gets is said in the instructions
             if (fit[0]) b.append(",\"temperature\":").append(temperature);
+            if (json && fit[3]) b.append(",\"response_format\":{\"type\":\"json_object\"}");
             if (fit[2]) b.append(",").append(t.extra);
-            Resp r = send(t, t.claude ? "/messages" : "/chat/completions", b.append("}").toString(), 25000);
-            if (r.code == 200) return answer(t, r.text);
-            log.info("online model: answer " + r.code);                // never the text: some repeat a part of the key in it
-            if ((r.code == 400 || r.code == 422) && i < 4) {
-                String e = r.text.toLowerCase(Locale.ROOT);
-                if (fit[0] && e.contains("temperature")) { fit[0] = false; continue; }
-                if (fit[1] && !t.claude && e.contains("max_completion_tokens")) { fit[1] = false; continue; }
-                if (!fit[1] && e.contains("max_completion_tokens")) { fit[1] = true; continue; }
-                if (fit[2]) { fit[2] = false; continue; }
+            return b.append("}").toString();
+        }, maxTokens, json, readMs);
+    }
+
+    /** One answer about a picture (Base64 JPEG); null on any problem. */
+    static String vision(String system, String prompt, String imageB64, int maxTokens) {
+        if (!available()) return null;
+        try {
+            String s = visionAsk(eye(), system, prompt, imageB64, maxTokens);
+            trouble = null;
+            return s.isEmpty() ? null : s;
+        } catch (Refused e) { failed(e.getMessage(), e.stays ? 10 * 60000L : 60000L); }
+        catch (Throwable t) { failed("連不上，檢查一下網路", 30000L); }
+        return null;
+    }
+    private static String visionAsk(To t, String system, String prompt, String imageB64, int maxTokens) throws IOException {
+        String m = missing(t);
+        if (m != null) throw new Refused(m, true);
+        return call(t, (cap, fit) -> {
+            StringBuilder b = new StringBuilder("{\"model\":").append(Http.q(t.model));
+            if (t.claude) {
+                b.append(",\"system\":").append(Http.q(system)).append(",\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"image\",\"source\":{\"type\":\"base64\",\"media_type\":\"image/jpeg\",\"data\":\"").append(imageB64).append("\"}},{\"type\":\"text\",\"text\":").append(Http.q(prompt)).append("}]}]");
+            } else {
+                b.append(",\"messages\":[{\"role\":\"system\",\"content\":").append(Http.q(system))
+                 .append("},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":").append(Http.q(prompt))
+                 .append("},{\"type\":\"image_url\",\"image_url\":{\"url\":\"data:image/jpeg;base64,").append(imageB64).append("\"}}]}]");
             }
-            throw refused(r.code, r.text);
-        }
+            b.append(fit[1] ? ",\"max_tokens\":" : ",\"max_completion_tokens\":").append(cap);
+            if (fit[0]) b.append(",\"temperature\":0.7");
+            if (fit[2]) b.append(",").append(t.extra);
+            return b.append("}").toString();
+        }, maxTokens, false, 60000);
+    }
+    /** The picture model of the API (ApiVisionModel) at the same service. */
+    private static To eye() {
+        String s = NeuroCfg.get("ApiService"), o = NeuroCfg.get("ApiUrl");
+        return new To(s, o, NeuroCfg.get("ApiVisionModel"), key(address(s, o)));
     }
 
     private static String answer(To t, String json) throws IOException {
@@ -218,7 +319,12 @@ final class Online {
             Object c = l.isEmpty() ? null : Json.map(Json.map(l.get(0)).get("message")).get("content");
             if (c instanceof String) b.append(c);
         }
-        return b.toString().replaceAll("(?s)<think>.*?</think>", "").trim();
+        String s = Ollama.unthought(b.toString());
+        if (s == null) return "";
+        s = s.trim();
+        boolean cut = t.claude ? "max_tokens".equals(m.get("stop_reason"))
+            : !Json.list(m.get("choices")).isEmpty() && "length".equals(Json.map(Json.list(m.get("choices")).get(0)).get("finish_reason"));
+        return cut ? Ollama.shorten(s, s.length()) : s;      // cut in the middle of a sentence: say only the whole sentences, as the small model does
     }
 
     /** The models of this service that can chat. */
@@ -237,7 +343,11 @@ final class Online {
     }
 
     /** The same as Ollama.chat: null on any problem. */
-    static String chat(String system, List<String[]> past, String user, double temperature) {
+    static String chat(String system, List<String[]> past, String user, double temperature, int maxTokens) {
+        return chat(system, past, user, temperature, maxTokens, false, 25000);
+    }
+    /** {@code json}: also for JSON output (Intent). {@code readMs}: how long to wait (translating a song takes longer). */
+    static String chat(String system, List<String[]> past, String user, double temperature, int maxTokens, boolean json, int readMs) {
         if (!titles()) {
             if (hidden(user) || hidden(system)) return null;
             List<String[]> ok = new ArrayList<String[]>();
@@ -246,7 +356,7 @@ final class Online {
         }
         if (!available()) return null;
         try {
-            String s = ask(to(), system, past, user, temperature);
+            String s = ask(to(), system, past, user, temperature, maxTokens, json, readMs);
             trouble = null;
             return s.isEmpty() ? null : s;
         } catch (Refused e) { failed(e.getMessage(), e.stays ? 10 * 60000L : 60000L); }
